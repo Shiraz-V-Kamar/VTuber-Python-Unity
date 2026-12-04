@@ -2,6 +2,45 @@
 
 An Implementation of VTuber (Both 3D and Live2D) using Python and Unity. Supporting **face movement tracking**, **eye blinking detection**, **iris detection and tracking** and **mouth movement tracking** using **CPU only**.
 
+## Quick start (2026, streamlined)
+
+One Python file. Webcam → MediaPipe Face Landmarker (52 ARKit blendshapes + head pose) → [VMC protocol](https://protocol.vmc.info/). Any VMC app drives your avatar. No Unity project, no TCP server, no hand-tuned eye/mouth math.
+
+```
+pip install -r requirements.txt
+python vtuber.py
+```
+
+First run downloads `face_landmarker.task` (~4 MB). Press `q` in the preview window to quit.
+
+**Pick a receiver** (all free, all take VMC input on port 39539 by default):
+
+| Avatar type | App | Where to turn on VMC receive |
+|---|---|---|
+| 3D VRM (easiest) | [Warudo](https://store.steampowered.com/app/2079120/Warudo/) | Mocap setup → add VMC receiver |
+| 3D VRM | [VSeeFace](https://www.vseeface.icu/) | General settings → OSC/VMC → receive |
+| Own Unity scene | [EVMC4U](https://github.com/gpsnmeajp/EasyVirtualMotionCaptureForUnity) | Add `ExternalReceiver` prefab |
+
+Live2D? Use [VTube Studio](https://denchisoft.com/) — it has a built-in MediaPipe webcam tracker, so you do not need this script at all. The same goes for Warudo and VSeeFace if you are happy with their built-in tracking: this script is for when you want to own or customise the tracking.
+
+| Option | Meaning |
+|---|---|
+| `--host IP` / `--port N` | VMC receiver address (default `127.0.0.1:39539`) |
+| `--cam N` | camera index |
+| `--no-mirror` | avatar copies you instead of mirroring |
+| `--no-preview` | hide camera window |
+| `--debug` | print strongest blendshapes |
+
+Sends ARKit names (`EyeBlinkLeft`, `JawOpen`, …) for perfect-sync models, plus `Blink_L`, `Blink_R`, `A` for plain VRM models. Head turns the wrong way on one axis? Negate that component in `head_quat()` in `vtuber.py`.
+
+Check: `python test_vtuber.py` prints `ok`.
+
+---
+
+## Legacy setup (2022, original tutorial)
+
+Old scripts now live in `legacy/`. Run them from that folder (`cd legacy`, then `python main.py --connect`). They need an old MediaPipe that still ships `mp.solutions` (for example `mediapipe==0.10.14` on Python 3.11).
+
 ## Usage
 ![Live2D Demo](https://github.com/mmmmmm44/VTuber-Python-Unity/blob/main/Images/live2d_demo.gif)
 
