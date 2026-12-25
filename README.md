@@ -2,7 +2,72 @@
 
 An Implementation of VTuber (Both 3D and Live2D) using Python and Unity. Supporting **face movement tracking**, **eye blinking detection**, **iris detection and tracking** and **mouth movement tracking** using **CPU only**.
 
-## Quick start (2026, streamlined)
+## Avatar recorder: act on camera, get a video
+
+Webcam and mic in, talking character out, saved as a video file. The default character is an original dark 2.5D design: a creature in a bone mask with burning eyes and a toothed jaw that moves when you talk. It is flat drawn art with real depth, so it turns with your head. Nothing to install except Python and Chrome or Edge.
+
+```
+python studio/studio.py
+```
+
+First run downloads a face model (4 MB) and a hand model (8 MB). Internet is needed at start, because the face tracker loads from a CDN.
+
+1. Allow camera and microphone.
+2. Relax your face, look straight at the camera and press **C** to set your resting pose.
+3. Press **Record**, act, press **Stop**. The file lands in Downloads.
+
+| Key | Mood | Key | Effect |
+|---|---|---|---|
+| 1 | Calm: drifting embers | Q | Lightning |
+| 2 | Joy: closed happy eyes, sparkles | W | Glitch |
+| 3 | Smug: half-closed eyes, one brow up | E | Shadow burst |
+| 4 | Rage: blazing eyes, fire, shaking | R | Punch zoom |
+| 5 | Sad: tears, rain | | |
+| 6 | Shock: tiny pupils, speed lines | | |
+| 7 | Love: heart eyes, floating hearts | | |
+| 8 | Void: black eyes, cracks, smoke, glitches | | |
+
+| Key | Look | Key | Look |
+|---|---|---|---|
+| H | Hood up or down | T | Next outfit: street, cyber, gothic |
+| N | Horns on or off | M | Mask on or off (a face is underneath) |
+| O | Broken halo on or off | C | Set resting pose |
+| G | Hand and arm tracking on or off | F | Hand signs on or off |
+
+| Hand sign | Effect, from that hand |
+|---|---|
+| Fist | Shadow burst and punch zoom |
+| Open palm to the camera | Lightning |
+| Peace sign | Hearts and sparks |
+
+Hold the hand upright and still for about a third of a second. A sign fires once; lower the hand to fire it again. If your normal talking sets one off, press **F**. To change which effect a sign sets off, edit `SIGNS` in `studio/index.html`.
+
+Every key also works while recording. Hood, mask and outfit changes hide behind a glitch and a puff of shadow. The last look is remembered.
+
+Your own lips, blinks, gaze and head keep moving in every mood. **Pick mood from my face** switches between calm, joy, rage, sad and shock by itself.
+
+| Background | File | Use it when |
+|---|---|---|
+| Dark room | MP4 (H.264) | You want the finished dark look |
+| See-through | WebM (VP8 with alpha) | You place the character over other video, effects included |
+| Green screen | MP4 (H.264) | The editor cannot read WebM. Set **Mood effects amount** to 0, because glows do not key cleanly |
+| Plain color | MP4 (H.264) | You want a flat backdrop |
+
+- **Other colors:** the **Glow color** picker changes eyes, streaks, horns and effects together.
+- **Change the design:** the drawing is `studio/character.js`; mood faces are the `MOODS` table at the top, the starting look is `GEAR`, particles are in `studio/effects.js`, gloves and sleeves in `studio/hands.js`.
+- **3D instead:** set **Style** to 3D (downloads a 23 MB sample), or drop any `.vrm` file on the page.
+- **Lips and voice do not line up:** move the **Voice delay** slider.
+- **Keep the window visible while recording.** Browsers stop drawing hidden tabs.
+- **Hands:** sit far enough back that the camera sees them, and set **Zoom** to about 0.8 so raised arms fit. An arm drops out of frame when its hand is hidden. Very fast or edge-on hands can be missed for a moment.
+- **Limits:** elbows are estimated, not tracked. The 3D style has no arm tracking. A take is held in memory until you press Stop, so keep takes under about 20 minutes.
+
+Check: `node studio/test_mapping.js` and `node studio/test_hands.js` print `ok`.
+
+Built on [MediaPipe](https://github.com/google-ai-edge/mediapipe) (Apache-2.0). The 3D style adds [three-vrm](https://github.com/pixiv/three-vrm) and [three.js](https://github.com/mrdoob/three.js) (both MIT) and a sample avatar from [52blendshapes-for-VRoid-face](https://github.com/hinzka/52blendshapes-for-VRoid-face), free for personal and commercial use.
+
+---
+
+## Send tracking to another app (VMC)
 
 One Python file. Webcam → MediaPipe Face Landmarker (52 ARKit blendshapes + head pose) → [VMC protocol](https://protocol.vmc.info/). Any VMC app drives your avatar. No Unity project, no TCP server, no hand-tuned eye/mouth math.
 

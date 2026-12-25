@@ -1,0 +1,464 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- Only these hosts may be contacted. This also stops MediaPipe's usage stats going to Google. -->
+<meta http-equiv="Content-Security-Policy" content="connect-src 'self' blob: data: https://cdn.jsdelivr.net">
+<title>Avatar recorder</title>
+<link rel="icon" href="data:,">
+<style>
+  :root { color-scheme: dark; --bg: #17181c; --panel: #202228; --line: #363943; --text: #eceef2; --dim: #a3a8b5; --rec: #e5484d; }
+  * { box-sizing: border-box; }
+  body { margin: 0; height: 100vh; display: grid; grid-template-columns: minmax(0, 1fr) 300px; background: var(--bg); color: var(--text); font: 15px/1.4 system-ui, sans-serif; }
+  main { min-height: 0; padding: 20px; display: grid; place-items: center; }
+  #stage { max-width: 100%; max-height: calc(100vh - 40px); border-radius: 6px; background: repeating-conic-gradient(#2a2c33 0 25%, #22242a 0 50%) 0 0 / 24px 24px; }
+  #stage.mirror { transform: scaleX(-1); }
+  aside { background: var(--panel); border-left: 1px solid var(--line); padding: 20px; overflow-y: auto; display: flex; flex-direction: column; gap: 14px; }
+  aside > * { flex-shrink: 0; }
+  label { display: grid; gap: 5px; color: var(--dim); font-size: 13px; }
+  label.row { display: flex; align-items: center; gap: 8px; }
+  select, button, input[type=file] { width: 100%; font: inherit; color: var(--text); background: #2b2e36; border: 1px solid var(--line); border-radius: 6px; padding: 8px 10px; }
+  input[type=range] { width: 100%; accent-color: var(--text); }
+  button { cursor: pointer; } button:hover:enabled { background: #353943; } button:disabled { opacity: .5; cursor: default; }
+  :focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
+  #record { padding: 14px; font-weight: 600; background: var(--rec); border-color: var(--rec); color: #fff; }
+  #record:hover:enabled { background: #cf3b40; }
+  #cam { width: 100%; border-radius: 6px; background: #000; transform: scaleX(-1); aspect-ratio: 16 / 9; object-fit: cover; }
+  fieldset { border: 0; margin: 0; padding: 0; } legend { padding: 0 0 5px; color: var(--dim); font-size: 13px; }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .grid button { display: flex; justify-content: space-between; align-items: center; font-size: 13px; }
+  .grid button[aria-pressed=true] { background: var(--text); color: var(--bg); border-color: var(--text); }
+  .three { grid-template-columns: repeat(3, 1fr); margin-top: 6px; } .three button { justify-content: center; }
+  small { color: var(--dim); }
+  kbd { font: 11px system-ui, sans-serif; opacity: .65; }
+  input[type=color] { width: 100%; height: 34px; padding: 2px; background: #2b2e36; border: 1px solid var(--line); border-radius: 6px; }
+  meter { width: 100%; height: 12px; }
+  #status { margin: 0; min-height: 2.8em; }
+  @media (max-width: 760px) { body { height: auto; grid-template-columns: 1fr; } #stage { max-height: 60vh; } }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.188.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.188.0/examples/jsm/",
+  "@pixiv/three-vrm": "https://cdn.jsdelivr.net/npm/@pixiv/three-vrm@3.7.0/lib/three-vrm.module.min.js",
+  "@mediapipe/tasks-vision": "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@1.5.0/vision_bundle.mjs"
+} }
+</script>
+</head>
+<body>
+<main><canvas id="stage" class="mirror" aria-label="Your avatar"></canvas></main>
+<aside>
+  <button id="record" disabled>Record</button>
+  <p id="status" role="status">Loading…</p>
+  <video id="cam" autoplay muted playsinline aria-label="Your camera"></video>
+  <label>Mic level<meter id="level" min="0" max="1" high="0.9" value="0"></meter></label>
+  <fieldset><legend>Mood</legend><div class="grid" id="moods">
+    <button value="calm" aria-pressed="true">Calm<kbd>1</kbd></button><button value="joy">Joy<kbd>2</kbd></button>
+    <button value="smug">Smug<kbd>3</kbd></button><button value="rage">Rage<kbd>4</kbd></button>
+    <button value="sad">Sad<kbd>5</kbd></button><button value="shock">Shock<kbd>6</kbd></button>
+    <button value="love">Love<kbd>7</kbd></button><button value="void">Void<kbd>8</kbd></button>
+  </div></fieldset>
+  <fieldset id="gearRow"><legend>Look</legend><div class="grid" id="gear">
+    <button value="hood">Hood<kbd>H</kbd></button><button value="horns">Horns<kbd>N</kbd></button>
+    <button value="halo">Halo<kbd>O</kbd></button><button value="mask">Mask<kbd>M</kbd></button>
+  </div><div class="grid three" id="outfits">
+    <button value="street">Street</button><button value="cyber">Cyber</button><button value="gothic">Gothic</button>
+  </div><small>T changes outfit</small></fieldset>
+  <label class="row"><input id="hands" type="checkbox" checked> Move hands and arms (G)</label>
+  <label class="row"><input id="signs" type="checkbox" checked> Hand signs set off effects (F)</label>
+  <small>Hold your hand up: fist, open palm or peace sign</small>
+  <label class="row"><input id="auto" type="checkbox"> Pick mood from my face</label>
+  <fieldset><legend>Effects</legend><div class="grid" id="shots">
+    <button value="lightning">Lightning<kbd>Q</kbd></button><button value="glitch">Glitch<kbd>W</kbd></button>
+    <button value="burst">Shadow burst<kbd>E</kbd></button><button value="punch">Punch zoom<kbd>R</kbd></button>
+  </div></fieldset>
+  <label>Mood effects amount<input id="amount" type="range" min="0" max="2" step="0.1" value="1"></label>
+  <label>Glow color<input id="accent" type="color" value="#d0101c"></label>
+  <label>Style<select id="style"><option value="dark">Dark 2.5D</option><option value="3d">3D avatar (.vrm)</option></select></label>
+  <button id="center">Set my resting pose (C)</button>
+  <label>Shape<select id="shape"><option value="1920x1080">Wide 16:9</option><option value="1080x1920">Tall 9:16</option></select></label>
+  <label>Background<select id="background"><option value="room">Dark room (MP4)</option><option value="green">Green screen (MP4)</option><option value="custom">Plain color (MP4)</option><option value="clear">See-through (WebM)</option></select></label>
+  <label id="colorRow">Color<input id="color" type="color" value="#3a4a63"></label>
+  <label>Zoom<input id="zoom" type="range" min="0.6" max="2" step="0.05" value="1"></label>
+  <label>Expression strength<input id="strength" type="range" min="0.5" max="2" step="0.05" value="1.2"></label>
+  <label><span>Voice delay: <output id="delayOut"></output> ms</span><input id="delay" type="range" min="0" max="300" step="10" value="80"></label>
+  <label class="row"><input id="mirror" type="checkbox" checked> Mirror my view (not the video)</label>
+  <label>Camera<select id="camera"></select></label>
+  <label>Microphone<select id="mic"></select></label>
+  <label id="fileRow">3D avatar (.vrm)<input id="file" type="file" accept=".vrm"></label>
+</aside>
+
+<script type="module">
+import { FaceLandmarker, FilesetResolver, HandLandmarker } from '@mediapipe/tasks-vision';
+import { clamp, ease, readMood, toFace, toGaze } from './mapping.js';
+import { drawCharacter, GEAR, MOODS, OUTFITS } from './character.js';
+import { Effects } from './effects.js';
+import { drawArms, faceFrame, Hands, handWindow, newSigns, placeHand, readSign } from './hands.js';
+
+const $ = (id) => document.getElementById(id);
+let holdUntil = 0; // keep a message on screen, else the live status replaces it at once
+const status = (text, seconds = 0) => { $('status').textContent = text; holdUntil = performance.now() + seconds * 1000; };
+const FPS = 30;
+
+// ---------- settings survive a reload ----------
+const saved = ['style', 'accent', 'amount', 'auto', 'hands', 'signs', 'shape', 'background', 'color', 'zoom', 'strength', 'delay', 'mirror', 'camera', 'mic'];
+const load = (id) => localStorage.getItem('studio.' + id);
+for (const id of saved) {
+  const el = $(id), v = load(id);
+  if (v !== null && el.options === undefined) el.type === 'checkbox' ? (el.checked = v === 'true') : (el.value = v);
+  if (v !== null && el.options?.length) el.value = v;
+  el.addEventListener('input', () => {
+    localStorage.setItem('studio.' + id, el.type === 'checkbox' ? el.checked : el.value);
+    applySettings();
+  });
+}
+
+// ---------- stage ----------
+const stage = $('stage');
+const ctx = stage.getContext('2d');
+let delayNode = null, rgb = '208,16,28';
+
+function applySettings() {
+  const [w, h] = $('shape').value.split('x').map(Number);
+  if (!recorder && (stage.width !== w || stage.height !== h)) { stage.width = w; stage.height = h; }
+  rgb = $('accent').value.match(/\w\w/g).map((c) => parseInt(c, 16)).join();
+  $('colorRow').style.display = $('background').value === 'custom' ? '' : 'none';
+  $('fileRow').style.display = $('style').value === '3d' ? '' : 'none';
+  $('gearRow').style.display = $('style').value === '3d' ? 'none' : '';
+  stage.classList.toggle('mirror', $('mirror').checked);
+  $('delayOut').value = $('delay').value;
+  if (delayNode) delayNode.delayTime.value = $('delay').value / 1000;
+}
+
+// ---------- 3D style, loaded only when picked ----------
+let avatar3d = null;
+async function use3d(url) {
+  status('Loading 3D avatar…', 60);
+  try {
+    const lib = await import('./avatar3d.js');
+    await lib.loadAvatar(url);
+    avatar3d = lib;
+    status('3D avatar ready.', 3);
+  } catch (e) { console.error(e); status('Cannot open this file. It must be a .vrm avatar.', 8); }
+}
+$('style').addEventListener('change', () => { if ($('style').value === '3d' && !avatar3d) use3d('avatar.vrm'); });
+
+// ---------- moods and effects ----------
+const effects = new Effects();
+let mood = 'calm', wanted = 'calm', wantedAt = 0;
+const look = { ...MOODS.calm }; // blended face, eases from mood to mood
+const TOGGLES = { h: 'hood', n: 'horns', o: 'halo', m: 'mask' };
+const SHOTS = { q: 'lightning', w: 'glitch', e: 'burst', r: 'punch' };
+const SIGNS = { fist: ['burst', 'punch'], palm: ['lightning'], peace: ['hearts'] }; // hand sign -> effects, any names from SHOTS or 'hearts'
+
+// Hood, horns, halo, mask and outfit: switch any time, also while recording. Kept after a reload.
+const worn = { ...GEAR, ...JSON.parse(load('worn') ?? '{}') };
+if (!OUTFITS.includes(worn.outfit)) worn.outfit = GEAR.outfit;
+const gear = { ...worn }; // what is drawn; eases toward `worn`
+function wear(change) {
+  Object.assign(worn, change);
+  localStorage.setItem('studio.worn', JSON.stringify(worn));
+  for (const b of $('gear').children) b.setAttribute('aria-pressed', Boolean(worn[b.value]));
+  for (const b of $('outfits').children) b.setAttribute('aria-pressed', b.value === worn.outfit);
+}
+function toggle(name) { // big changes hide behind a glitch and a puff of shadow; horns and halo just grow
+  if (name === 'hood' || name === 'mask') swap({ [name]: worn[name] ? 0 : 1 });
+  else wear({ [name]: worn[name] ? 0 : 1 });
+}
+function swap(change) { effects.fire('glitch'); effects.fire('burst'); wear(change); }
+function nextOutfit() { swap({ outfit: OUTFITS[(OUTFITS.indexOf(worn.outfit) + 1) % OUTFITS.length] }); }
+wear({});
+for (const b of $('gear').children) b.onclick = () => toggle(b.value);
+for (const b of $('outfits').children) b.onclick = () => { if (b.value !== worn.outfit) swap({ outfit: b.value }); };
+
+function setMood(next) {
+  mood = next;
+  for (const b of $('moods').children) b.setAttribute('aria-pressed', b.value === next);
+}
+function pickMood(next) { // by hand: stop following the face
+  if ($('auto').checked) $('auto').click();
+  setMood(next);
+}
+for (const b of $('moods').children) b.onclick = () => pickMood(b.value);
+for (const b of $('shots').children) b.onclick = () => effects.fire(b.value);
+
+// ---------- tracking ----------
+const video = $('cam');
+const pose = { x: 0, y: 0, z: 0, side: 0 };   // smoothed head angles + sideways shift
+const raw = { x: 0, y: 0, z: 0, side: 0 };    // last camera reading
+const rest = { x: 0, y: 0, z: 0, side: 0 };   // what "looking straight" is for this person
+const gaze = { yaw: 0, pitch: 0 };
+const face = toFace({});                       // smoothed controls of the 2D character
+const sway = { x: 0, y: 0, vx: 0, vy: 0 };     // hair spring
+const hands = new Hands();
+let handLandmarker, frameNo = 0, view = null;
+const crop = document.createElement('canvas').getContext('2d');
+crop.canvas.width = crop.canvas.height = 512;
+let landmarker, scores = {}, restScores = {}, lastSeen = -Infinity, needRest = true, lastVideoTime = -1;
+
+function track(now) {
+  if (!landmarker || video.readyState < 2 || video.currentTime === lastVideoTime) return;
+  lastVideoTime = video.currentTime;
+  const res = landmarker.detectForVideo(video, now);
+  if (!res.faceBlendshapes.length) return;
+  scores = Object.fromEntries(res.faceBlendshapes[0].categories.map((c) => [c.categoryName, c.score]));
+  const m = res.facialTransformationMatrixes[0].data; // 4x4, column by column
+  raw.x = Math.asin(clamp(-m[9], -1, 1)); // + = down
+  raw.y = Math.atan2(m[8], m[10]);        // + = own left
+  raw.z = Math.atan2(m[1], m[5]);
+  raw.side = m[12] / 100; // cm -> m
+  // Hands on every second camera frame: smooth enough, and it halves the extra work.
+  if (handLandmarker && $('hands').checked && $('style').value !== '3d' && frameNo++ % 2 === 0) {
+    const w = video.videoWidth, h = video.videoHeight, at = faceFrame(res.faceLandmarks[0], w, h);
+    view = handWindow(view, at, w, h);
+    crop.fillRect(0, 0, 512, 512);
+    crop.drawImage(video, view.x, view.y, view.side, view.side, 0, 0, 512, 512);
+    const found = handLandmarker.detectForVideo(crop.canvas, now);
+    // back from the square to whole-picture coordinates
+    const full = (p) => ({ x: (view.x + p.x * view.side) / w, y: (view.y + p.y * view.side) / h, z: p.z * view.side / w });
+    hands.see(found.landmarks.map((points, i) => ({
+      side: found.handedness[i][0].categoryName === 'Left' ? 'left' : 'right',
+      points: placeHand(points.map(full), at, w, h), sign: readSign(found.worldLandmarks[i]),
+    })), now);
+  }
+  if (needRest) { Object.assign(rest, raw); restScores = scores; needRest = false; }
+  lastSeen = now;
+}
+
+function draw(now, dt) {
+  const seen = now - lastSeen < 500, t = now / 1000; // face lost: drift back to rest
+  const s = seen ? scores : {}, strength = Number($('strength').value);
+  const before = { x: pose.x, y: pose.y, z: pose.z, side: pose.side };
+  for (const k in pose) pose[k] = ease(pose[k], seen ? raw[k] - rest[k] : 0, dt, seen ? 0.06 : 0.4);
+  const g = toGaze(s);
+  for (const k in gaze) gaze[k] = ease(gaze[k], g[k], dt, 0.05);
+  const target = toFace(s, strength);
+  for (const k in face) face[k] = ease(face[k], target[k], dt, k.startsWith('blink') ? 0.02 : 0.04);
+
+  if ($('auto').checked) { // a new mood must hold a moment, so talking does not flicker it
+    const m = readMood(s, restScores);
+    if (m !== wanted) { wanted = m; wantedAt = now; }
+    if (wanted !== mood && now - wantedAt > (wanted === 'calm' ? 900 : 300)) setMood(wanted);
+  }
+  for (const k in look) look[k] = ease(look[k], MOODS[mood][k], dt, 0.09);
+
+  for (const k of ['hood', 'horns', 'halo', 'mask']) gear[k] = ease(gear[k], worn[k], dt, k === 'horns' || k === 'halo' ? 0.15 : 0.05);
+  gear.outfit = worn.outfit;
+
+  // Hair lags behind the head, then swings back.
+  const push = { x: -((pose.y - before.y) * 420 + (pose.side - before.side) * 500 - (pose.z - before.z) * 260), y: -(pose.x - before.x) * 260 };
+  for (const [k, v] of [['x', 'vx'], ['y', 'vy']]) {
+    sway[v] += push[k] * 9 - (sway[k] * 90 + sway[v] * 9) * Math.min(dt, 1 / 30);
+    sway[k] = clamp(sway[k] + sway[v] * Math.min(dt, 1 / 30), -60, 60);
+  }
+
+  // Stage units: head centre = 0,0 and 900 units top to bottom at zoom 1.
+  const { width: w, height: h } = stage, zoom = Number($('zoom').value), punch = effects.pulse('punch', 0.45);
+  const scale = h / 900 * zoom * (1 + 0.22 * punch * punch);
+  const jolt = look.shake * 2.5 + punch * 16 + effects.pulse('burst', 0.4) * 9;
+  const cx = w / 2, cy = h * 0.42;
+  const box = { w: cx / scale, top: -cy / scale, bottom: (h - cy) / scale };
+  const bg = $('background').value;
+  effects.update(dt, mood, Number($('amount').value), box);
+
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.clearRect(0, 0, w, h);
+  if (bg === 'green' || bg === 'custom') { ctx.fillStyle = bg === 'green' ? '#00ff00' : $('color').value; ctx.fillRect(0, 0, w, h); }
+  const shakeX = (Math.random() - 0.5) * jolt, shakeY = (Math.random() - 0.5) * jolt;
+  ctx.setTransform(scale, 0, 0, scale, cx + shakeX * scale, cy + shakeY * scale);
+  if (bg === 'room') effects.room(ctx, box, rgb, t);
+  if (mood === 'shock') effects.lines(ctx, clamp(look.wide / 0.3), box, t);
+  effects.draw(ctx, false, rgb);
+  if ($('style').value === '3d' && avatar3d) {
+    const view = avatar3d.drawAvatar({ now, dt, pose, scores: s, gaze, strength, mood, zoom: zoom * (1 + 0.22 * punch * punch), width: w, height: h });
+    ctx.setTransform(1, 0, 0, 1, shakeX * scale, shakeY * scale);
+    ctx.drawImage(view, 0, 0);
+    ctx.setTransform(scale, 0, 0, scale, cx, cy);
+  } else {
+    const at = drawCharacter(ctx, { yaw: clamp(pose.y * 1.1, -0.6, 0.6), pitch: clamp(pose.x, -0.45, 0.45), roll: clamp(-pose.z, -0.5, 0.5),
+      side: clamp(pose.side * 12, -2, 2), sway, t, rgb, face, gear, mood: look });
+    hands.update(now, dt);
+    const made = newSigns(hands, now); // read even when switched off, so an old sign cannot fire on switching on
+    if ($('signs').checked) for (const m of made) for (const name of SIGNS[m.sign]) effects.fire(name, [m.at[0] + at.head[0], m.at[1] + at.head[1]]);
+    drawArms(ctx, { hands, ...at, gear, rgb, t });
+  }
+  effects.draw(ctx, true, rgb);
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  // Void crackles by itself now and then.
+  const crackle = mood === 'void' && Math.sin(t * 2.3) + Math.sin(t * 5.1) > 1.45 ? 0.5 * Math.min(1, $('amount').value) : 0;
+  effects.glitch(ctx, Math.max(effects.pulse('glitch', 0.6), crackle), bg !== 'clear');
+}
+
+// ---------- camera + mic ----------
+const audio = new AudioContext();
+const analyser = audio.createAnalyser();
+const voice = audio.createMediaStreamDestination();
+delayNode = audio.createDelay(1); // avatar trails the face a little; hold the voice back to match
+delayNode.connect(voice);
+let media = null, micNode = null;
+const samples = new Float32Array(analyser.fftSize);
+
+async function openMedia() {
+  media?.getTracks().forEach((t) => t.stop());
+  const pick = (id) => ($(id).value || load(id) ? { deviceId: { ideal: $(id).value || load(id) } } : {});
+  media = await navigator.mediaDevices.getUserMedia({
+    video: { width: 1280, height: 720, frameRate: { ideal: FPS }, ...pick('camera') },
+    audio: { echoCancellation: false, autoGainControl: false, noiseSuppression: true, ...pick('mic') },
+  });
+  video.srcObject = media;
+  micNode?.disconnect();
+  micNode = audio.createMediaStreamSource(new MediaStream(media.getAudioTracks()));
+  micNode.connect(analyser);
+  micNode.connect(delayNode);
+  const devices = await navigator.mediaDevices.enumerateDevices();
+  for (const [id, kind, trk] of [['camera', 'videoinput', media.getVideoTracks()[0]], ['mic', 'audioinput', media.getAudioTracks()[0]]]) {
+    $(id).replaceChildren(...devices.filter((d) => d.kind === kind).map((d) => new Option(d.label || kind, d.deviceId)));
+    $(id).value = trk.getSettings().deviceId;
+  }
+  needRest = true;
+  blocked = '';
+  $('record').disabled = !ready;
+}
+
+// ---------- recording ----------
+let recorder = null, startedAt = 0;
+
+function startRecording() {
+  const clear = $('background').value === 'clear';
+  const type = (clear
+    ? ['video/webm;codecs=vp8,opus'] // vp9 on graphics chips silently drops the see-through part
+    : ['video/mp4;codecs=avc1.640028,mp4a.40.2', 'video/webm;codecs=vp9,opus', 'video/webm']
+  ).find((t) => MediaRecorder.isTypeSupported(t));
+  if (!type) return status('This browser cannot record. Use Chrome or Edge.', 8);
+  const stream = new MediaStream([...stage.captureStream().getVideoTracks(), ...voice.stream.getAudioTracks()]);
+  // ponytail: take is kept in browser memory (~90 MB a minute). Stream to disk if takes pass ~20 minutes.
+  const chunks = [];
+  recorder = new MediaRecorder(stream, { mimeType: type, videoBitsPerSecond: 12e6, audioBitsPerSecond: 192e3 });
+  recorder.ondataavailable = (e) => e.data.size && chunks.push(e.data);
+  recorder.onerror = (e) => status('Recording error: ' + e.error?.message, 8);
+  recorder.onstop = () => {
+    const a = document.createElement('a');
+    const stamp = new Date().toLocaleString('sv').replace(' ', '_').replaceAll(':', '-');
+    a.href = URL.createObjectURL(new Blob(chunks, { type }));
+    a.download = `avatar_${stamp}.${type.includes('mp4') ? 'mp4' : 'webm'}`;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+    recorder = null;
+    setBusy(false);
+    status(`Saved ${a.download} to your Downloads folder.`, 8);
+  };
+  recorder.start(1000);
+  startedAt = performance.now();
+  holdUntil = 0; // show the timer now, not the last "Saved" note
+  setBusy(true);
+}
+
+// Changing size, format or devices mid-take would break the file.
+function setBusy(on) {
+  $('record').textContent = on ? 'Stop' : 'Record';
+  for (const id of ['style', 'shape', 'background', 'camera', 'mic', 'file']) $(id).disabled = on;
+}
+
+$('record').onclick = async () => {
+  if (recorder) { if (recorder.state !== 'inactive') recorder.stop(); return; }
+  await audio.resume();
+  startRecording();
+};
+$('center').onclick = () => { needRest = true; };
+addEventListener('keydown', (e) => {
+  if (e.ctrlKey || e.metaKey || e.altKey || e.repeat || e.target.tagName === 'SELECT') return;
+  const key = e.key.toLowerCase(), names = Object.keys(MOODS);
+  if (key === 'c') needRest = true;
+  else if (key === 't') nextOutfit();
+  else if (key === 'g') $('hands').click();
+  else if (key === 'f') $('signs').click();
+  else if (TOGGLES[key]) toggle(TOGGLES[key]);
+  else if (SHOTS[key]) effects.fire(SHOTS[key]);
+  else if (key >= '1' && key <= String(names.length) && key.length === 1) pickMood(names[key - 1]);
+});
+addEventListener('pointerdown', () => audio.resume());
+addEventListener('beforeunload', (e) => { if (recorder) e.preventDefault(); });
+let wasHidden = false;
+addEventListener('visibilitychange', () => { if (document.hidden && recorder) wasHidden = true; });
+
+// ---------- user picks ----------
+for (const id of ['camera', 'mic']) $(id).addEventListener('change', () => openMedia().catch(mediaError));
+async function openFile(file) {
+  if (!file || recorder) return;
+  const url = URL.createObjectURL(file);
+  await use3d(url);
+  if (avatar3d) { $('style').value = '3d'; $('style').dispatchEvent(new Event('input')); }
+  URL.revokeObjectURL(url);
+}
+$('file').onchange = (e) => openFile(e.target.files[0]);
+addEventListener('dragover', (e) => e.preventDefault());
+addEventListener('drop', (e) => { e.preventDefault(); openFile(e.dataTransfer.files[0]); });
+
+function mediaError(e) {
+  blocked = e.name === 'NotAllowedError'
+    ? 'Camera or mic is blocked. Allow both in the address bar, then reload.'
+    : e.name === 'NotReadableError' ? 'Camera is in use by another app. Close it, then reload.'
+    : 'Camera or mic problem: ' + e.message;
+}
+
+// ---------- main loop ----------
+let last = performance.now(), blocked = '', lastText = 0, nextFrame = 0, drawMs = 33;
+function frame(now) {
+  requestAnimationFrame(frame);
+  // Draw at 30 fps on any screen. Every drawn frame is one video frame, and the GPU gets time to encode.
+  if (now < nextFrame - 4) return;
+  nextFrame = Math.max(nextFrame + 1000 / FPS, now);
+  const dt = Math.min((now - last) / 1000, 0.1);
+  last = now;
+  drawMs = ease(drawMs, dt * 1000, dt, 2);
+  track(now);
+  draw(now, dt);
+  if (now - lastText < 100) return;
+  lastText = now;
+  analyser.getFloatTimeDomainData(samples);
+  $('level').value = samples.reduce((m, v) => Math.max(m, Math.abs(v)), 0);
+  if (blocked) return status(blocked);
+  if (!ready || now < holdUntil) return;
+  const seen = now - lastSeen < 500;
+  const slow = drawMs > 40 ? ` Slow: ${Math.round(1000 / drawMs)} fps. Close other apps, or start with studio.py.` : '';
+  if (recorder) {
+    const t = Math.floor((now - startedAt) / 1000);
+    status(`Recording ${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}` +
+      (wasHidden ? '. Tab was hidden, so the video froze for a bit.' : seen ? '' : '. No face in view.') + slow);
+  } else {
+    wasHidden = false;
+    status(seen ? 'Tracking your face. Ready.' + slow : 'No face in view. Look at the camera.');
+  }
+}
+
+let ready = false;
+applySettings();
+requestAnimationFrame(frame);
+try {
+  status('Loading face tracker…');
+  if ($('style').value === '3d') await use3d('avatar.vrm');
+  const [fileset] = await Promise.all([
+    FilesetResolver.forVisionTasks('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@1.5.0/wasm'),
+    openMedia().catch(mediaError),
+  ]);
+  landmarker = await FaceLandmarker.createFromOptions(fileset, {
+    baseOptions: { modelAssetPath: 'face_landmarker.task', delegate: 'GPU' },
+    runningMode: 'VIDEO', numFaces: 1,
+    outputFaceBlendshapes: true, outputFacialTransformationMatrixes: true,
+  });
+  handLandmarker = await HandLandmarker.createFromOptions(fileset, {
+    baseOptions: { modelAssetPath: 'hand_landmarker.task', delegate: 'GPU' }, runningMode: 'VIDEO', numHands: 2,
+    minHandDetectionConfidence: 0.4, minHandPresenceConfidence: 0.4, minTrackingConfidence: 0.4,
+  });
+  ready = true;
+  $('record').disabled = Boolean(blocked);
+} catch (e) {
+  console.error(e);
+  blocked = 'Could not start: ' + e.message;
+}
+// For debugging from the browser console.
+window.studio = { get scores() { return scores; }, get mood() { return mood; }, worn, gear, hands, pose, raw, gaze, face, effects };
+</script>
+</body>
+</html>

@@ -17,3 +17,9 @@ UnityAssets/.DS_Store
 git-personal-access-token.txt
 
 face_landmarker.task
+
+# downloaded by studio/studio.py
+*.vrm
+*.task
+*.part
+studio/.browser/
