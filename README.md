@@ -1,14 +1,29 @@
-# VTuber Python Unity Tutorial
+# Avatar recorder: act on camera, get a talking character video
 
-An Implementation of VTuber (Both 3D and Live2D) using Python and Unity. Supporting **face movement tracking**, **eye blinking detection**, **iris detection and tracking** and **mouth movement tracking** using **CPU only**.
+A drawn character copies your face and hands, plays poses and effects on key presses, and is recorded as a video file. He can also talk from a voice file, with no camera. In the app, your camera picture and voice never leave your computer.
 
-## Avatar app (Unity): act on camera, get a video
+![The blocky character in a wide and a tall video](Images/blocky.jpg)
 
-Webcam and mic in, talking character out, saved as a video file. A small blocky character with big springy poses, plus eight male gas-mask characters, black and blood red. Swap them live while recording. Flat drawn art with real depth, so it turns with your head.
+| Part of this repo | What it is |
+|---|---|
+| [`unity/`](#avatar-app-unity) | **The avatar app. Start here** |
+| [`designs/`](designs) | Character samples and demo videos |
+| [`studio/`](#avatar-recorder-in-the-browser-older-character) | Older browser version, still works |
+| [`vtuber.py`](#send-tracking-to-another-app-vmc) | Sends face tracking to Warudo, VSeeFace and others |
+| [`legacy/`, `UnityAssets/`](#original-tutorial-2022) | The 2022 tutorial this repo began as |
+
+| Branch | What is in it |
+|---|---|
+| `main` | The current app |
+| `close-up` | The app with an extra chest-up close-up of the blocky character |
+
+## Avatar app (Unity)
+
+Webcam and mic in, talking character out, saved as a video file. The main one is a small blocky man with big springy poses. Eight gas-mask characters come with him, black and blood red. Swap them live while recording. Flat drawn art with real depth, so it turns with your head.
 
 Needs Unity 6000.3.10f1 and [ffmpeg](https://ffmpeg.org) on the PATH.
 
-1. `python unity/setup.py` once. It downloads the tracker plugin and the face and hand models.
+1. `python unity/setup.py` once. It downloads the tracker plugin, the face and hand models and the lip sync tool.
 2. Open the `unity` folder in Unity and pick the menu **Studio > Build Avatar.exe**. The app lands in `unity/Builds`.
 3. Start `Avatar.exe`, relax your face, look at the camera and press **C**.
 4. Press **Record**, act, press **Stop**. The file lands in `Videos/Avatar`.
@@ -52,8 +67,6 @@ Shapes, poses and moods are in `Blocky.cs`. Mask, goggles, hood, horns and halo 
 
 He works in both: **16:9** for YouTube, **9:16** for Shorts, Reels and TikTok. Pick the shape in the panel before you record.
 In tall he comes closer to the camera and pop-ups move to the middle. A big picture sits above his head.
-
-A chest-up close-up version of him lives on the git branch `close-up`.
 
 ### Props and more gestures (hold Ctrl)
 
@@ -263,11 +276,13 @@ Check: `python test_vtuber.py` prints `ok`.
 
 ---
 
-## Legacy setup (2022, original tutorial)
+## Original tutorial (2022)
+
+An implementation of VTuber (both 3D and Live2D) with Python and Unity, by [mmmmmm44](https://github.com/mmmmmm44/VTuber-Python-Unity). It tracks face movement, blinks, iris and mouth, on the CPU only.
 
 Old scripts now live in `legacy/`. Run them from that folder (`cd legacy`, then `python main.py --connect`). They need an old MediaPipe that still ships `mp.solutions` (for example `mediapipe==0.10.14` on Python 3.11).
 
-## Usage
+### Usage
 ![Live2D Demo](https://github.com/mmmmmm44/VTuber-Python-Unity/blob/main/Images/live2d_demo.gif)
 
 *Live2D Demo*
@@ -276,7 +291,7 @@ Old scripts now live in `legacy/`. Run them from that folder (`cd legacy`, then 
 
 *UnityChan 3D Demo*
 
-## Features
+### Features
 * Facial landmarks detection and movement tracking supported by Facemesh by [Mediapipe](https://github.com/google/mediapipe).
 * Various facial expressions detection including eye blinking, iris and mouth movements.
 * Running **smooth 30 FPS** with **CPU only** for the aformentioned features.
@@ -286,7 +301,7 @@ Old scripts now live in `legacy/`. Run them from that folder (`cd legacy`, then 
 * Support Window and M1 machines.
 * Detailed and thorough explanation videos (with EN and ZH subtitles) [playlist](https://www.youtube.com/playlist?list=PL624GOtU88c4J9rGy7ZWjeSkOvCvuavan)
 
-## File Explanation
+### File Explanation
 |File|Description|
 |:---:|:---:|
 |main.py|The main program|
@@ -297,14 +312,12 @@ Old scripts now live in `legacy/`. Run them from that folder (`cd legacy`, then 
 |model.txt|The points of the 3D Canonical model used in Mediapipe. [Source file](https://github.com/google/mediapipe/blob/master/mediapipe/modules/face_geometry/data/canonical_face_model.obj)|
 |UnityAssets|Whole Unity Projects (in packages) and Scripts (old version) for both 3D (UnityChan) and Live2D (Hiyori) models|
 
-
-
-## Background
+### Background
 Using avatars for streaming, content creation and VR gaming has been gaining increasing popularity, especially the boom of Hololive and other related companies active apperances in social media platforms such as YouTube and Twitter. Curious about the technology behind, I create this project after multiple researches.
 
 Existing projects rely on Dlib, which although providing reliable and accurate facial landmark detection, requires decent graphic cards to run. However, implemented with the recent FaceMesh model in [Mediapipe](https://github.com/google/mediapipe), accurate detection and tracking can be run smoothly using CPU only, making running on computers with mediocre graphic cards or laptops with integrated graphic cards possible.
 
-## How To Use
+### How To Use
 Clone this project into your directory
 
 ```
@@ -312,7 +325,7 @@ git clone https://github.com/mmmmmm44/VTuber-Python-Unity.git
 cd "VTuber-Python-Unity"
 ```
 
-### Setup
+#### Setup
 1. Create An empty Unity 3D Project
 
 2. Import either the Live2D or UnityChan3D package to your project. The corresponding SDKs have been included already. (Excpet that I removed the voice files of UnityChan in the UnityChan Unity package due to file size limit in github.)
@@ -333,9 +346,9 @@ python main.py --connect [--debug] [--port PORT]
 5. Enjoy
 
 
-### Custom Setup (YT Tutorial)
+#### Custom Setup (YT Tutorial)
 
-#### For Live2D model
+##### For Live2D model
 
 Video Walkthrough: [Click Me!](https://youtu.be/3pBc9Wkzzos?t=30)
 
@@ -359,7 +372,7 @@ python main.py --connect [--debug] [--port PORT]
 
 8. Enjoy
 
-#### For 3D Model (UnityChan)
+##### For 3D Model (UnityChan)
 
 Video Walkthrough: [Click Me!](https://youtu.be/V6Wd2kPNbPY?t=180)
 
@@ -387,7 +400,7 @@ python main.py --connect [--debug] [--port PORT]
 
 _The complete Unity Project with fancy stuffs such as UI system, Save Load Preferences, and custom port UI can be found after importing the Unity Packages provided._
 
-## Options (main.py)
+### Options (main.py)
     -h, --help                           show this help message and exit
 
     --connect                            connect to the unity character
@@ -403,7 +416,7 @@ _The complete Unity Project with fancy stuffs such as UI system, Save Load Prefe
     --debug                              show the raw values of the detection 
                                          in the terminal
 
-## Examples
+### Examples
 
 Connecting to the Unity Project with default port, showing the sent data.
     
@@ -413,7 +426,7 @@ Connecting to the Unity Project with custom port (e.g. 5077), showing the sent d
 
     python main.py --connect --debug --port 5077
 
-## Development Environment
+### Development Environment
 * Python 3.8.5
 * Numpy 1.19.2
 * OpenCV 4.5.1
@@ -430,7 +443,7 @@ Connecting to the Unity Project with custom port (e.g. 5077), showing the sent d
 *The same project is tested on a M1 Max device, running in rosetta.*
 
 
-## References/ Credits
+### References/ Credits
 
 [Detect 468 Face Landmarks in Real-time | OpenCV Python | Computer Vision - Murtaza's Workshop - Robotics and AI](https://youtu.be/V9bzew8A1tc)
 
