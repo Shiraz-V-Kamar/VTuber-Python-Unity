@@ -2,7 +2,41 @@
 
 An Implementation of VTuber (Both 3D and Live2D) using Python and Unity. Supporting **face movement tracking**, **eye blinking detection**, **iris detection and tracking** and **mouth movement tracking** using **CPU only**.
 
-## Avatar recorder: act on camera, get a video
+## Avatar app (Unity): act on camera, get a video
+
+Webcam and mic in, talking character out, saved as a video file. Eight male gas-mask characters, black and blood red, that you swap live while recording. Flat drawn art with real depth, so it turns with your head.
+
+Needs Unity 6000.3.10f1 and [ffmpeg](https://ffmpeg.org) on the PATH.
+
+1. `python unity/setup.py` once. It downloads the tracker plugin and the face and hand models.
+2. Open the `unity` folder in Unity and pick the menu **Studio > Build Avatar.exe**. The app lands in `unity/Builds`.
+3. Start `Avatar.exe`, relax your face, look at the camera and press **C**.
+4. Press **Record**, act, press **Stop**. The file lands in `Videos/Avatar`.
+
+| Key | Character | Key | Character |
+|---|---|---|---|
+| F1 | Hazard: spikes, goggles, twin filters | F5 | Reactor: red mohawk, hoses, tanks |
+| F2 | Warden: silver hair, armor vest | F6 | Off duty: mask on the neck |
+| F3 | Outbreak: hood, glowing goggles | F7 | Chrome: steel jaw, scope eye |
+| F4 | Grave: long hair, skull jaw | F8 | Nomad: tied hair, red scarf |
+
+| Key | Switch | Key | Switch |
+|---|---|---|---|
+| M | Mask on, or hanging with the mouth free | N | Horns |
+| V | Goggles: up, down over the eyes, off | O | Broken halo |
+| H | Hood | T | Next character |
+
+**Mix** in the panel takes head, mask and outfit from different characters. Moods (1 to 8), effects (Q W E R), hand signs (F), hands (G) and resting pose (C) are the same as in the browser version below.
+
+See-through background saves a ProRes 4444 `.mov` (about 15 MB per second); the others save MP4.
+
+- **Change a drawing:** edit `unity/art/looks.html`, open it, press **Save Looks.json**, put the file in `unity/Assets/Studio/Resources`. How parts move is in `Character.cs`.
+- **Check:** menu **Studio > Run checks**.
+- **Tracker:** [MediaPipeUnityPlugin](https://github.com/homuler/MediaPipeUnityPlugin) (MIT).
+
+---
+
+## Avatar recorder in the browser (older character)
 
 Webcam and mic in, talking character out, saved as a video file. The default character is an original dark 2.5D design: a creature in a bone mask with burning eyes and a toothed jaw that moves when you talk. It is flat drawn art with real depth, so it turns with your head. Nothing to install except Python and Chrome or Edge.
 

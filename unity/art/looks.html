@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<meta charset="utf-8"><title>Looks</title>
+<!-- The art of the Unity character. Change a drawing here, press the button, put Looks.json in unity/Assets/Studio/Resources. -->
+<style>body{margin:16px;background:#14121a;color:#eee;font:16px system-ui}main{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}figure{margin:0;background:#241a24}svg{width:100%;display:block}figcaption{padding:8px}</style>
+<button>Save Looks.json</button><p>Eyes, brows and mouth are missing here: Rig.cs draws them live.</p><main></main>
+<script>
+const K = '#0a0810';
+const mir = (s) => `${s}<g transform="scale(-1,1)">${s}</g>`;
+const p = (d, fill = 'none', stroke = 'none', w = 3, extra = '') => `<path d="${d}" fill="${fill}" stroke="${stroke}" stroke-width="${w}" stroke-linejoin="round" stroke-linecap="round" ${extra}/>`;
+const lg = (id, a, b, c) => `<linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${a}"/>${c ? `<stop offset=".5" stop-color="${b}"/><stop offset="1" stop-color="${c}"/>` : `<stop offset="1" stop-color="${b}"/>`}</linearGradient>`;
+const wolfBack = 'M0,-150 C-84,-150 -128,-110 -138,-40 C-150,20 -170,60 -186,96 C-168,96 -158,90 -148,80 C-152,130 -172,172 -196,200 C-168,200 -146,188 -130,170 C-128,206 -138,232 -150,250 C-112,244 -84,214 -70,180 L70,180 C84,214 112,244 150,250 C138,232 128,206 130,170 C146,188 168,200 196,200 C172,172 152,130 148,80 C158,90 168,96 186,96 C170,60 150,20 138,-40 C128,-110 84,-150 0,-150Z';
+const wolfFringe = 'M-134,40 C-148,-20 -146,-100 -100,-150 C-60,-196 60,-200 104,-148 C146,-100 148,-20 134,40 C122,20 116,-6 114,-34 C108,-8 98,10 84,22 C86,-4 82,-30 72,-52 C64,-20 46,2 24,16 C28,-8 26,-32 18,-52 C6,-22 -14,0 -40,12 C-32,-8 -32,-32 -38,-52 C-50,-24 -68,2 -92,18 C-88,0 -90,-20 -96,-40 C-104,-10 -118,20 -134,40Z';
+const shine = (c, o = .35) => `<g opacity="${o}">${p('M-96,-104 C-60,-140 -20,-146 -6,-146 C-20,-128 -34,-112 -40,-92 C-46,-108 -54,-114 -60,-112 C-66,-100 -74,-88 -84,-80 C-84,-92 -88,-100 -96,-104Z', c)}${p('M20,-146 C60,-142 88,-120 100,-98 C92,-98 86,-94 82,-84 C76,-98 66,-106 58,-108 C54,-98 50,-92 46,-86 C42,-108 32,-128 20,-146Z', c)}</g>`;
+const BACK = {
+  wolf: wolfBack,
+  short: 'M0,-150 C-90,-150 -134,-100 -138,-30 C-138,20 -146,52 -164,78 C-146,80 -134,76 -124,66 C-122,92 -128,110 -140,126 C-114,122 -98,106 -90,88 L90,88 C98,106 114,122 140,126 C128,110 122,92 124,66 C134,76 146,80 164,78 C146,52 138,20 138,-30 C134,-100 90,-150 0,-150Z',
+};
+const FRINGE = {
+  chop: wolfFringe,
+  cover: 'M-134,60 C-152,-20 -148,-106 -98,-152 C-56,-194 60,-198 106,-148 C148,-100 148,-20 134,46 C126,14 120,-14 108,-40 C96,-66 80,-84 60,-98 C66,-74 64,-52 56,-34 C48,-60 38,-78 24,-92 C22,-30 -4,40 -52,86 C-46,60 -46,44 -50,28 C-62,52 -78,70 -98,80 C-94,58 -98,40 -106,22 C-112,38 -122,50 -134,60Z',
+  spike: 'M-134,34 C-144,-10 -144,-50 -134,-84 C-150,-92 -162,-94 -176,-92 C-160,-110 -144,-120 -124,-124 C-136,-142 -148,-152 -164,-160 C-136,-164 -112,-162 -90,-154 C-96,-176 -106,-192 -120,-208 C-86,-202 -58,-192 -36,-176 C-34,-198 -38,-214 -46,-230 C-14,-220 12,-204 28,-182 C40,-198 48,-208 66,-220 C70,-200 70,-186 66,-170 C90,-182 112,-186 136,-184 C122,-168 114,-156 110,-142 C132,-142 150,-136 168,-122 C150,-118 138,-110 132,-96 C146,-56 146,-10 134,34 C124,10 118,-12 114,-36 C106,-14 96,2 82,14 C84,-10 80,-34 68,-56 C58,-28 42,-6 20,8 C24,-16 20,-40 8,-62 C-4,-34 -24,-12 -50,0 C-42,-18 -42,-38 -48,-58 C-60,-32 -76,-8 -98,8 C-94,-8 -96,-26 -102,-42 C-108,-14 -120,12 -134,34Z',
+};
+// ---- male build: long square jaw, thick neck, wide shoulders, narrow eyes ----
+const MF = 'M-108,-60 C-113,-10 -111,36 -105,72 L-86,120 C-62,150 -30,172 0,176 C30,172 62,150 86,120 L105,72 C111,36 113,-10 108,-60 C98,-160 -98,-160 -108,-60Z';
+const MB = 'M-66,190 C-104,234 -206,232 -268,276 C-306,312 -316,400 -320,460 L320,460 C316,400 306,312 268,276 C206,232 104,234 66,190 C40,220 -40,220 -66,190Z';
+const mneck = (c, d) => p('M-60,90 C-60,160 -64,190 -92,216 L92,216 C64,190 60,160 60,90Z', c, K, 4) + p('M-60,120 C-30,184 30,184 60,120 L62,172 C30,204 -30,204 -62,172Z', d) + mir(p('M44,168 C36,190 22,206 10,214', 'none', d, 4));
+const mface = (id, sh) => mir(p('M102,-10 C124,-24 136,-4 128,24 C124,46 112,58 100,52Z', `url(#${id})`, K, 5) + p('M108,2 C118,0 120,14 112,28', 'none', sh, 3)) + p(MF, `url(#${id})`, K, 5) + p('M-108,-60 C-113,-10 -111,36 -105,72 C-70,20 40,-8 108,-14 L108,-60 C98,-160 -98,-160 -108,-60Z', sh, 'none', 0, 'opacity=".36"');
+const meye = (o = {}) => { const { white = '#e9e0e6', lid = 0, line = K } = o; const sh = `M27,27 C40,${8 + lid} 66,${2 + lid} 88,${12 + lid} C84,30 66,37 50,36 C40,35 32,32 27,27Z`;
+  return `<clipPath id="me"><path d="${sh}"/></clipPath>${p(sh, white)}<g clip-path="url(#me)"><ellipse cx="58" cy="19" rx="14" ry="17" fill="url(#iq)" stroke="#16060c" stroke-width="3"/><circle cx="58" cy="19" r="5.5" fill="#0a0308"/><circle cx="53" cy="13" r="4" fill="#fff"/><path d="M20,28 C40,${14 + lid} 66,${8 + lid} 94,${18 + lid} L94,-20 L20,-20Z" fill="#1a0a1e" opacity=".4"/></g>${p(`M22,29 C40,${4 + lid} 66,${-3 + lid} 96,${11 + lid} C70,${6 + lid} 44,${12 + lid} 27,28Z`, line, line, 3)}${p('M44,42 C56,45 70,42 80,34', 'none', '#6d4860', 2.5)}`; };
+const meyes = (o, open) => `<g>${meye(o)}</g><g transform="scale(-1,1)">${open ?? meye(o)}</g>`;
+const mbrow = (c) => mir(p('M18,6 C42,-12 72,-20 102,-16 L100,-4 C74,-6 46,0 20,16Z', c, K, 2));
+const mnose = (c) => p('M-7,26 C-9,44 -14,58 -13,66 M-13,66 C-6,74 8,74 13,66', 'none', c, 3);
+const shave = (c) => p('M-111,8 C-126,-60 -124,-190 0,-194 C124,-190 126,-60 111,8 L101,-34 C94,-84 60,-104 0,-106 C-60,-104 -94,-84 -101,-34Z', c, K, 4);
+const can = (x, y, r, lit = '#ff2b40') => `<circle cx="${x}" cy="${y}" r="${r}" fill="#26242c" stroke="${K}" stroke-width="6"/><circle cx="${x}" cy="${y}" r="${r * .7}" fill="none" stroke="#5e5a68" stroke-width="5"/><circle cx="${x}" cy="${y}" r="${r * .36}" fill="${lit}"/>` + [0, 60, 120].map((a) => { const c = Math.cos(a * Math.PI / 180) * r * .62, n = Math.sin(a * Math.PI / 180) * r * .62; return p(`M${x - c},${y - n} L${x + c},${y + n}`, 'none', '#14121a', 3.5); }).join('');
+const MASK = 'M-100,62 C-60,52 -26,34 0,28 C26,34 60,52 100,62 C104,122 56,172 0,184 C-56,172 -104,122 -100,62Z';
+const mstraps = p('M-110,14 L-80,70 M110,14 L80,70 M-104,92 L-88,96 M104,92 L88,96', 'none', '#17141d', 10);
+const vents = (y = 92) => p(`M-20,${y} L20,${y} M-22,${y + 14} L22,${y + 14} M-20,${y + 28} L20,${y + 28}`, 'none', '#0f0d13', 6);
+const collar = (c) => p('M-104,180 C-84,276 84,276 104,180 L126,238 C76,334 -76,334 -126,238Z', c, K, 5);
+const strap = (c = '#4a4752') => mir(p('M166,240 L106,460', 'none', K, 36) + p('M166,240 L106,460', 'none', c, 26) + `<rect x="112" y="330" width="50" height="28" rx="4" transform="rotate(15 137 344)" fill="#8b8592" stroke="${K}" stroke-width="4"/>`);
+const slick = 'M-114,-14 C-128,-62 -142,-116 -112,-160 C-84,-204 -6,-222 54,-210 C116,-198 150,-154 134,-96 C130,-62 120,-34 113,-10 C108,-46 100,-70 84,-86 C40,-108 -34,-112 -78,-92 C-98,-74 -106,-46 -114,-14Z';
+const slickLines = (c) => p('M-84,-94 C-90,-140 -40,-190 30,-206 M-50,-104 C-50,-150 0,-186 70,-200 M-6,-108 C4,-150 50,-176 108,-178 M40,-104 C58,-134 92,-150 130,-146', 'none', c, 3);
+
+
+// Every piece carries a kind (k). Rig.cs decides by kind how a piece moves, and when it is shown.
+const k = (kind, svg) => `<g data-k="${kind}">${svg}</g>`;
+const twin = (x, y, r) => k('canL', can(-x, y, r)) + k('canR', can(x, y, r));
+const mask0 = k('strap', mstraps) + k('mask', p(MASK, 'url(#m)', K, 5));
+const spikes = k('hair', p(FRINGE.spike, 'url(#h)', K, 5));
+
+// sleeve: street | cyber | gothic, glove: cyber | bone | skin, jaw: how far the mask drops when talking
+const LOOKS = [
+  { name: 'Hazard', sleeve: 'street', glove: 'cyber', jaw: 12, brow: '#17121e', goggles: 1, mask: 1, h: ['#3c3348', '#1a1523', '#ff2b40'], b: ['#34323a', '#121115'], svg:
+    k('back', p(BACK.short, '#17121e', K, 5)) + k('neck', mneck('#b99a9f', '#85656f')) + k('body', p(MB, 'url(#b)', K, 5) + collar('#201e25') + strap() + mir(p('M262,310 L278,460', 'none', '#ff2b40', 5)))
+    + k('face', mface('s', '#8d6c80')) + mask0 + twin(78, 128, 39) + k('mask', vents(86) + p('M-15,146 L15,146 L9,166 L-9,166Z', '#ff2b40', K, 4)) + spikes },
+  { name: 'Warden', sleeve: 'cyber', glove: 'cyber', jaw: 12, brow: '#a39db2', goggles: 0, mask: 1, h: ['#f2f0f6', '#b9b4c6', '#7d788e'], b: ['#26252c', '#0f0e13'], svg:
+    k('neck', mneck('#b99a9f', '#85656f')) + k('body', p(MB, 'url(#b)', K, 5) + collar('#17161b') + p('M-168,262 L168,262 L190,460 L-190,460Z', '#3a3840', K, 5) + mir(p('M168,262 L128,214 L96,232 L112,262Z', '#3a3840', K, 5) + `<rect x="36" y="350" width="92" height="84" rx="0" fill="#2a2930" stroke="${K}" stroke-width="5"/>` + p('M36,376 L128,376', 'none', K, 4) + p('M196,262 C250,270 290,300 298,350 L214,344Z', '#4a4852', K, 5) + p('M212,286 C244,290 266,306 276,328', 'none', '#c3142a', 5)) + p('M-120,290 L120,290 M-120,312 L-30,312', 'none', '#17161b', 7) + '<rect x="52" y="300" width="66" height="22" fill="#c3142a"/>')
+    + k('face', mface('s', '#8d6c80')) + k('mark', p('M-78,-34 L-54,60', 'none', '#a04458', 5)) + mask0 + k('mask', mir(p('M96,76 C76,92 60,96 46,92 M80,140 C64,138 54,132 46,126', 'none', '#6a6674', 4)) + p('M-34,108 L34,108 L42,176 L-42,176Z', '#1d1b22', K, 6)) + k('canC', can(0, 150, 44)) + k('hair', shave('#6b667a') + p(slick, 'url(#h)', K, 5) + slickLines('#8a8499')) },
+  { name: 'Outbreak', sleeve: 'street', glove: 'cyber', jaw: 12, brow: '#17121e', goggles: 2, mask: 1, hood: 1, h: ['#2c2636', '#17121e', '#0d0a12'], b: ['#2e2c35', '#0f0e12'], svg:
+    k('back', p(BACK.short, '#17121e', K, 5)) + k('neck', mneck('#85656f', '#5a4450')) + k('body', p(MB, 'url(#b)', K, 5) + p('M-140,206 C-90,300 90,300 140,206 C114,186 92,190 78,204 C40,246 -40,246 -78,204 C-92,190 -114,186 -140,206Z', '#3b3843', K, 5) + mir(p('M36,266 L42,400', 'none', K, 12) + p('M36,266 L42,400', 'none', '#ff2b40', 6)) + p('M-250,330 L-190,460 M-222,316 L-160,460', 'none', '#c3142a', 9))
+    + k('face', mface('s', '#6d5068')) + mask0 + twin(80, 126, 36) + k('mask', p('M-26,84 L26,84 L20,164 L-20,164Z', '#1d1b22', K, 5) + p('M-14,100 L14,100 M-13,116 L13,116 M-12,132 L12,132 M-11,148 L11,148', 'none', '#ff2b40', 5)) + k('hair', p(FRINGE.chop, 'url(#h)', K, 5) + shine('#8c80b0', .25)) },
+  { name: 'Grave', sleeve: 'gothic', glove: 'bone', jaw: 20, brow: '#15111b', goggles: 0, mask: 1, h: ['#352d40', '#15111b', '#0b090f'], b: ['#221f27', '#0c0b0f'], m: ['#efe6de', '#a3938e'], svg:
+    k('back', p(BACK.wolf, 'url(#h)', K, 5)) + k('neck', mneck('#a98a92', '#745662')) + k('body', p(MB, 'url(#b)', K, 5) + mir(p('M66,186 C110,176 150,196 172,240 C140,280 90,320 40,430 C30,350 60,280 66,186Z', '#2f2b36', K, 5) + p('M82,204 C84,280 60,340 48,396', 'none', '#c3142a', 4) + p('M236,270 C262,330 270,400 272,460', 'none', K, 4)) + p('M-50,214 L0,420 L50,214 C20,236 -20,236 -50,214Z', '#0c0a0f', K, 4) + p('M-52,232 C-24,300 24,300 52,232', 'none', '#8b8592', 5, 'stroke-dasharray="9 6"') + '<circle cx="0" cy="288" r="13" fill="#26242c" stroke="#8b8592" stroke-width="5"/>')
+    + k('face', mface('s', '#80607a')) + k('strap', mstraps) + k('mask', p('M-100,62 C-66,66 -40,46 -24,34 L0,26 L24,34 C40,46 66,66 100,62 C104,122 56,172 0,184 C-56,172 -104,122 -100,62Z', 'url(#m)', K, 5) + p('M-12,56 L0,36 L12,56 L6,72 L0,62 L-6,72Z', '#17101a'))
+    + k('mask', p('M-68,96 C-30,104 30,104 68,96 L64,120 C30,130 -30,130 -64,120Z', '#12080d', K, 3)) + k('top', [-56, -40, -24, -8, 8, 24, 40, 56].map((x) => { const a = Math.abs(x) / 10; return p(`M${x - 8},${111 - a} L${x - 6},${88 - a} C${x - 2},${82 - a} ${x + 2},${82 - a} ${x + 6},${88 - a} L${x + 8},${111 - a}Z`, '#f7f0e8', K, 3); }).join(''))
+    + k('jaw', [-56, -40, -24, -8, 8, 24, 40, 56].map((x) => { const a = Math.abs(x) / 9; return p(`M${x - 8},${111 - a} L${x - 6},${131 - a} C${x - 2},${137 - a} ${x + 2},${137 - a} ${x + 6},${131 - a} L${x + 8},${111 - a}Z`, '#f7f0e8', K, 3); }).join('')) + twin(98, 116, 27) + k('jaw', p('M-20,152 L-14,166 M0,154 L0,172 M20,152 L14,166', 'none', '#5a4a4c', 4)) + k('hair', p(FRINGE.cover, 'url(#h)', K, 5) + shine('#7d7298', .3)) },
+  { name: 'Reactor', sleeve: 'cyber', glove: 'cyber', jaw: 12, brow: '#5a0a18', goggles: 0, mask: 1, h: ['#ff4a5a', '#c3142a', '#5a0a18'], b: ['#38363f', '#131217'], svg:
+    k('tank', mir(p('M206,250 L206,60 C206,40 262,40 262,60 L262,290Z', '#2f2d36', K, 6) + p('M220,240 L220,96 C220,86 248,86 248,96 L248,264Z', '#ff2b40', K, 4) + p('M228,230 L228,104', 'none', '#ffc9c4', 5) + p('M214,60 L254,60 M206,180 L262,180', 'none', '#6a6674', 7))) + k('neck', mneck('#a88689', '#76565e')) + k('body', p(MB, 'url(#b)', K, 5) + collar('#232128') + strap('#5a0f1c'))
+    + k('face', mface('s', '#86647a')) + k('mark', p('M60,54 L98,38 M66,64 L96,54', 'none', '#c3142a', 5)) + mask0 + k('mask', p('M-30,70 L30,70 L36,166 L-36,166Z', '#1d1b22', K, 5) + vents(88) + p('M-16,136 L16,136 M-14,150 L14,150', 'none', '#ff2b40', 6)) + k('hose', mir(['M66,130 C130,140 150,190 168,236 C186,276 222,262 232,220'].map((d) => p(d, 'none', K, 34) + p(d, 'none', '#4a4752', 23) + p(d, 'none', '#1d1b22', 23, 'stroke-dasharray="3 11" data-butt="1" style="stroke-linecap:butt"')).join(''))) + twin(66, 128, 27)
+    + k('hair', shave('#2a1a22') + p('M-40,-100 C-60,-150 -78,-200 -70,-250 C-54,-236 -46,-228 -40,-216 C-40,-250 -30,-284 -8,-312 C-2,-286 4,-272 12,-260 C22,-282 36,-296 54,-304 C50,-276 52,-262 54,-246 C64,-254 74,-258 86,-258 C74,-210 60,-150 40,-98 C32,-76 22,-50 10,-34 C6,-52 0,-62 -8,-70 C-12,-58 -18,-46 -26,-38 C-28,-60 -32,-80 -40,-100Z', 'url(#h)', K, 5) + p('M-20,-100 C-30,-160 -24,-220 -10,-270 M12,-96 C16,-150 24,-200 40,-250', 'none', '#5a0a18', 3)) },
+  { name: 'Off duty', sleeve: 'street', glove: 'skin', jaw: 12, brow: '#17121e', goggles: 1, mask: 0, h: ['#3c3348', '#1a1523', '#100d16'], b: ['#7d1226', '#2b0812'], svg:
+    k('back', p(BACK.short, '#17121e', K, 5)) + k('neck', mneck('#c3a2a4', '#8d6a74')) + k('body', p(MB, 'url(#b)', K, 5) + p('M-76,206 C-50,300 50,300 76,206 L96,460 L-96,460Z', '#17151b', K, 5) + mir(p('M76,196 C126,190 156,214 162,250 L120,460 L62,460 C80,380 96,300 76,196Z', '#3a0a16', K, 5) + p('M150,262 L112,460', 'none', '#b9b3bd', 4, 'stroke-dasharray="4 5"') + p('M250,290 C262,340 268,400 270,460', 'none', K, 4)))
+    + k('face', mface('s', '#94707f')) + k('mark', p('M70,56 L94,86 M78,48 L98,72', 'none', '#a04458', 4) + mir(`<circle cx="118" cy="54" r="5" fill="#b9b3bd" stroke="${K}" stroke-width="2.5"/>`)) + mask0 + twin(78, 128, 39) + k('mask', vents(80)) + spikes },
+  { name: 'Chrome', sleeve: 'cyber', glove: 'cyber', jaw: 14, brow: '#17131f', goggles: 0, mask: 1, scope: 1, h: ['#3a3446', '#17131f', '#0c0a11'], b: ['#2b2f3a', '#0d0f14'], m: ['#aab0c0', '#4a5060'], svg:
+    k('neck', p('M-60,90 C-60,160 -64,190 -92,216 L92,216 C64,190 60,160 60,90Z', '#23262f', K, 4) + p('M-58,150 L58,150 M-62,174 L62,174 M-72,198 L72,198', 'none', '#4d5464', 6) + mir(p('M36,120 L36,214', 'none', '#ff2b40', 4))) + k('body', p(MB, 'url(#b)', K, 5) + mir(p('M74,192 L130,206 L150,296 L70,350 L12,400 L18,330Z', '#3a404e', K, 5) + p('M88,210 L120,220 L132,284', 'none', '#ff2b40', 4) + p('M186,248 L276,290 L304,390 L214,366Z', '#434a5a', K, 5) + p('M206,278 L262,306 L276,350', 'none', '#ff2b40', 4)))
+    + k('face', mface('s', '#8d6c80')) + k('mask', p('M-106,62 L-70,70 L-36,52 L0,46 L36,52 L70,70 L106,62 L88,120 C62,150 30,172 0,178 C-30,172 -62,150 -88,120Z', 'url(#m)', K, 5) + mir(p('M70,70 L58,112 L78,132 M58,112 L30,122', 'none', '#2b303c', 4) + '<circle cx="86" cy="86" r="5" fill="#2b303c"/>' + p('M96,72 L84,112', 'none', '#ff2b40', 4)) + p('M-44,96 L44,96 L36,122 L-36,122Z', '#0d0f14', K, 4) + p('M-30,96 L-28,122 M-15,96 L-14,122 M0,96 L0,122 M15,96 L14,122 M30,96 L28,122', 'none', '#ff2b40', 5) + p('M-18,146 L18,146 M-14,158 L14,158', 'none', '#2b303c', 5))
+    + k('hair', shave('#231e2b') + mir(p('M108,-60 L92,-96 M116,-86 L98,-116', 'none', '#ff2b40', 4)) + p('M-92,-96 C-104,-150 -60,-206 10,-212 C70,-218 130,-190 146,-140 C126,-150 116,-150 108,-146 C122,-128 126,-108 122,-88 C104,-104 90,-106 80,-104 C84,-86 80,-66 70,-50 C52,-84 20,-104 -20,-108 C-50,-110 -74,-106 -92,-96Z', 'url(#h)', K, 5) + p('M-60,-108 C-60,-150 -20,-186 40,-196 M-10,-108 C0,-146 40,-170 92,-172', 'none', '#6a6080', 3)) },
+  { name: 'Nomad', sleeve: 'street', glove: 'skin', jaw: 12, brow: '#231a1e', goggles: 0, mask: 1, h: ['#4a3a3a', '#231a1e', '#120d11'], b: ['#3a3434', '#141113'], m: ['#5a4a44', '#211a1a'], s: ['#d9b9a6', '#b18a7c'], svg:
+    k('back', p('M30,-196 C40,-250 100,-270 124,-232 C140,-200 110,-176 76,-178Z M96,-190 C140,-200 170,-170 190,-120 C160,-140 130,-150 104,-160Z', 'url(#h)', K, 5)) + k('neck', mneck('#a07c70', '#6d5048')) + k('body', p(MB, 'url(#b)', K, 5) + p('M-280,300 C-200,330 -60,420 20,460 L-318,460 C-314,400 -304,340 -280,300Z', '#4d4543', K, 5) + p('M120,240 L-328,656', 'none', K, 30) + p('M120,240 L-328,656', 'none', '#6a4a36', 20) + [0, 1, 2, 3].map((i) => `<rect x="${60 - i * 42}" y="${278 + i * 39}" width="16" height="34" transform="rotate(42 ${68 - i * 42} ${295 + i * 39})" fill="#c9a05a" stroke="${K}" stroke-width="3.5"/>`).join('') + p('M196,230 C236,290 224,340 262,390 C240,392 230,386 222,378 C224,400 218,418 206,432 C190,390 150,330 130,270Z', '#8d1426', K, 5) + p('M-128,190 C-150,220 -146,262 -100,282 C-40,308 70,304 120,276 C160,252 156,210 130,186 C90,226 -80,232 -128,190Z', '#c3142a', K, 5) + p('M-120,226 C-60,262 60,262 128,218 M-104,254 C-40,284 50,282 116,250', 'none', '#6d0c1c', 4))
+    + k('face', mface('s', '#7d5a5a')) + k('mark', p('M-92,40 L-60,48 M-96,52 L-66,58', 'none', '#c3142a', 5)) + mask0 + k('mask', p('M-60,70 C-30,62 -10,54 4,52 M-74,100 C-60,130 -40,150 -20,160', 'none', '#8a7468', 3, 'stroke-dasharray="7 6"') + p('M-54,96 L-24,96 M-50,110 L-22,110 M-44,124 L-20,124', 'none', '#120d0f', 6)) + k('canR', can(56, 122, 46)) + k('hair', p(slick, 'url(#h)', K, 5) + slickLines('#7d6464') + p('M-70,-94 C-84,-50 -80,-20 -92,20 C-104,-10 -104,-60 -92,-92Z M64,-94 C70,-70 68,-48 78,-22 C90,-46 92,-70 88,-88Z', 'url(#h)', K, 4)) },
+  // worn by any look; colors b (cloth) and h (hair) come from the look
+  { name: 'shared', h: ['#2c2636', '#17121e', '#0d0a12'], b: ['#2e2c35', '#0f0e12'], svg:
+    k('hoodBack', p('M0,-226 C-112,-226 -180,-140 -178,-20 C-176,90 -170,170 -140,250 L140,250 C170,170 176,90 178,-20 C180,-140 112,-226 0,-226Z', 'url(#b)', K, 6) + p('M0,-180 C-92,-180 -148,-110 -146,-14 C-144,80 -130,160 -90,220 L90,220 C130,160 144,80 146,-14 C148,-110 92,-180 0,-180Z', '#0a080d', K, 4))
+    + k('hoodHair', p(FRINGE.chop, 'url(#h)', K, 5))
+    + k('hoodFront', p('M-142,30 C-156,-92 -98,-192 0,-192 C98,-192 156,-92 142,30 C170,-60 148,-226 0,-226 C-148,-226 -170,-60 -142,30Z', 'url(#b)', K, 5) + p('M-138,-30 C-138,-120 -84,-186 0,-186 C84,-186 138,-120 138,-30', 'none', '#c3142a', 3, 'opacity=".5"'))
+    + k('gogUp', p('M-136,-92 C-60,-122 60,-122 136,-92', 'none', K, 30) + p('M-136,-92 C-60,-122 60,-122 136,-92', 'none', '#2b2932', 20) + mir(p('M8,-104 C10,-146 96,-140 106,-98 C106,-62 18,-60 8,-104Z', '#4a4752', K, 6) + p('M20,-104 C24,-130 84,-126 92,-98 C90,-78 30,-78 20,-104Z', 'url(#g)', K, 4) + p('M30,-108 C36,-120 52,-122 62,-120', 'none', '#ffffff', 5, 'opacity=".7"')))
+    + k('gogDown', p('M-126,6 C-60,-24 60,-24 126,6', 'none', K, 34) + p('M-126,6 C-60,-24 60,-24 126,6', 'none', '#2b2932', 24) + mir(p('M8,10 C6,-34 40,-46 66,-44 C100,-42 116,-20 114,10 C112,42 88,56 60,54 C30,52 10,40 8,10Z', '#4a4752', K, 6) + p('M22,8 C22,-22 44,-32 66,-30 C90,-28 102,-14 100,10 C98,32 82,42 60,40 C38,38 24,30 22,8Z', '#16060c', K, 4)))
+    + k('gogShine', mir(p('M30,-6 C38,-20 52,-24 62,-24', 'none', '#ffffff', 4, 'opacity=".45"'))) },
+];
+const grads = (l) => `<defs>${lg('h', ...l.h)}${lg('s', ...(l.s ?? ['#ecd9d6', '#cfb0b2']))}${lg('b', ...l.b)}${lg('m', ...(l.m ?? ['#4a4752', '#1a1920']))}${lg('g', '#ff7a80', '#7d0a1c')}</defs>`;
+
+LOOKS.forEach((l, i) => {
+  const el = document.createElement('figure');
+  el.innerHTML = `<svg viewBox="-330 -340 660 800">${(grads(l) + l.svg).replace(/id="(\w+)"/g, `id="$1_${i}"`).replace(/url\(#(\w+)\)/g, `url(#$1_${i})`)}</svg><figcaption>${i < 8 ? 'T' + (i + 1) : ''} ${l.name}</figcaption>`;
+  document.querySelector('main').append(el);
+});
+
+// "M1,2 C..." -> flat list of absolute M L C Z with points moved by the element's transform
+function flat(d, m) {
+  const cmd = [], pts = []; const put = (x, y) => pts.push(+(m.a * x + m.c * y + m.e).toFixed(2), +(m.b * x + m.d * y + m.f).toFixed(2));
+  for (const [, c, args] of d.matchAll(/([MLCZ])([^MLCZ]*)/g)) {
+    if (c === 'Z') { cmd.push('Z'); continue; }
+    const n = (args.match(/-?[\d.]+(?:e-?\d+)?/g) ?? []).map(Number), step = c === 'C' ? 6 : 2;
+    for (let i = 0; i < n.length; i += step) { cmd.push(c === 'M' && i ? 'L' : c); for (let j = 0; j < step; j += 2) put(n[i + j], n[i + j + 1]); }
+  }
+  return [cmd.join(''), pts];
+}
+function shapeOf(el) {
+  const n = (a) => Number(el.getAttribute(a));
+  if (el.tagName === 'path') return el.getAttribute('d');
+  if (el.tagName === 'rect') { const x = n('x'), y = n('y'), w = n('width'), h = n('height'); return `M${x},${y} L${x + w},${y} L${x + w},${y + h} L${x},${y + h}Z`; }
+  const x = n('cx'), y = n('cy'), r = n('r'), q = r * 0.5523;
+  return `M${x + r},${y} C${x + r},${y + q} ${x + q},${y + r} ${x},${y + r} C${x - q},${y + r} ${x - r},${y + q} ${x - r},${y} C${x - r},${y - q} ${x - q},${y - r} ${x},${y - r} C${x + q},${y - r} ${x + r},${y - q} ${x + r},${y}Z`;
+}
+window.exportLooks = () => JSON.stringify({ looks: LOOKS.map((l, i) => {
+  const svg = document.querySelectorAll('svg')[i], root = svg.getCTM().inverse();
+  const layers = [...svg.querySelectorAll('path,rect,circle')].filter((e) => !e.closest('defs')).map((e) => {
+    const m = root.multiply(e.getCTM()), [cmd, pts] = flat(shapeOf(e), m), fill = e.getAttribute('fill') ?? 'none', stroke = e.getAttribute('stroke') ?? 'none';
+    const o = { kind: e.closest('[data-k]').dataset.k, cmd, pts, fill: fill === 'none' ? '' : fill, stroke: stroke === 'none' ? '' : stroke, width: +(Number(e.getAttribute('stroke-width')) * Math.hypot(m.a, m.b)).toFixed(2) };
+    const g = fill.match(/url\(#(\w)_/); if (g) { const r = e.getBBox(); o.fill = '@' + g[1]; o.y0 = +(m.d * r.y + m.f).toFixed(1); o.y1 = +(m.d * (r.y + r.height) + m.f).toFixed(1); }
+    let a = Number(e.getAttribute('opacity') ?? 1); for (let q = e.parentElement; q !== svg; q = q.parentElement) a *= Number(q.getAttribute('opacity') ?? 1); o.alpha = a;
+    const dash = e.getAttribute('stroke-dasharray'); if (dash) o.dash = dash.split(' ').map(Number); if (e.dataset.butt) o.butt = true;
+    return o;
+  }).filter((o) => o.fill || o.stroke);
+  const { name, sleeve = '', glove = '', jaw = 0, brow = '#000000', goggles = 0, mask = 0, hood = 0, scope = 0, h, b, m = ['#4a4752', '#1a1920'], s = ['#ecd9d6', '#cfb0b2'] } = l;
+  return { name, sleeve, glove, jaw, brow, goggles, mask, hood, scope, h, b, m, s, layers };
+}) });
+document.querySelector('button').onclick = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([exportLooks()])); a.download = 'Looks.json'; a.click(); };
+</script>

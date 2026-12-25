@@ -23,3 +23,15 @@ face_landmarker.task
 *.task
 *.part
 studio/.browser/
+
+# Unity version: keep its code, not what Unity makes or setup.py downloads
+!unity/Assets
+unity/Library/
+unity/Temp/
+unity/Logs/
+unity/obj/
+unity/UserSettings/
+unity/Builds/
+unity/*.csproj
+unity/*.sln*
+*.tgz
