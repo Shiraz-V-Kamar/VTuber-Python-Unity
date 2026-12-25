@@ -1,4 +1,4 @@
-// Pass 0: glitch, torn and shifted strips. Pass 1: ready for the video file (first row on top, plain colors).
+// Pass 0: glitch, torn and shifted strips. Pass 1: ready for the video file (first row on top, plain colors). Pass 2: lay the pop-ups on top.
 Shader "Studio/Post"
 {
     Properties { _MainTex ("", 2D) = "black" {} }
@@ -39,6 +39,14 @@ Shader "Studio/Post"
                 float4 c = tex2Dlod(_MainTex, float4(i.uv.x, 1 - i.uv.y, 0, 0));
                 return float4(c.rgb / max(c.a, 0.004), c.a);
             }
+            ENDCG
+        }
+        Pass {
+            Blend One OneMinusSrcAlpha
+            CGPROGRAM
+            #pragma vertex vert_img
+            #pragma fragment frag
+            float4 frag(v2f_img i) : SV_Target { return tex2Dlod(_MainTex, float4(i.uv, 0, 0)); }
             ENDCG
         }
     }

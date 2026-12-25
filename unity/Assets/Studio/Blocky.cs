@@ -8,12 +8,13 @@ using static Mapping;
 
 public class Blocky
 {
-    public class Arm { public double x, y, angle; public string kind = "fist"; public bool front; }
+    public class Arm { public double x, y, angle; public string kind = "fist"; public bool front; public int flip = 1; public double size = 1; } // flip -1: thumb on the other side
     // What a mood or a pose adds to the live face. Angles in radians, the rest about -1..1.
     public class Pose
     {
-        public double yaw, pitch, roll, smile, brow, cock, gx, gy, lean, hop, shake, open, zoom = 1, sec = 1.9;
-        public string eye, mark;
+        public double yaw, pitch, roll, smile, brow, cock, gx, gy, lean, hop, shake, open, blush, pale, bow, zoom = 1, sec = 1.9;
+        public string eye, mark, mouth; // mouth: only while you are not talking
+        public string[] fx = { }; // particle effects that go off with the key
         public Arm L, R; // left and right side of the picture
         public Func<double, (double lx, double ly, double la, double rx, double ry, double ra, double roll, double lean, double hop)> Move; // extra motion over time
     }
@@ -29,8 +30,53 @@ public class Blocky
         ('l', "angry", new Pose { eye = "angry", mark = "anger", brow = 1, smile = -0.6, pitch = 0.14, shake = 1, zoom = 1.3, L = A(-120, 170, "fist", -0.4, true), R = A(120, 170, "fist", 0.4, true) }),
         ('p', "peace", new Pose { eye = "happy", mark = "spark", smile = 0.8, roll = 0.1, cock = 0.5, zoom = 1.1, sec = 2.4, R = A(158, 40, "peace", 0.18, true) }),
         ('b', "dance", new Pose { eye = "happy", smile = 0.7, sec = 5, L = A(-150, 110, "fist"), R = A(150, 110, "fist"), Move = q => {
-            double s = Math.Sin(q * 7.5); return (s * 26, s * 62, -0.2, s * 26, -s * 62, 0.2, s * 0.13, s * 0.5, Math.Abs(Math.Cos(q * 7.5)) * 18); } }),
+            double s = Math.Sin(q * 7.5); return (s * 26, s * 62, -0.2, s * 26, -s * 62, 0.2, s * 0.13, s * 0.5, Math.Abs(Math.Cos(q * 7.5)) * 18); }, fx = new[] { "music" } }),
+        // second set: capital letter = hold Shift
+        ('A', "clap", new Pose { eye = "happy", smile = 0.8, pitch = -0.05, zoom = 1.1, sec = 2.6, L = A(-24, 150, "open", 0.3, true), R = A(24, 150, "open", -0.3, true), fx = new[] { "confetti" },
+            Move = q => { double s = Math.Abs(Math.Sin(q * 10)); return (-s * 52, s * 6, -s * 0.2, s * 52, s * 6, s * 0.2, 0, 0, s * 6); } }),
+        ('S', "shrug", new Pose { eye = "flat", mark = "?", smile = -0.25, roll = 0.14, brow = -0.5, cock = 0.8, L = A(-176, 130, "open", -1.1), R = A(176, 130, "open", 1.1) }),
+        ('D', "laugh", new Pose { eye = "happy", mark = "ha", smile = 1, open = 0.85, pitch = -0.14, sec = 2.8, zoom = 1.15, L = A(-34, 196, "fist", 1.1, true), R = A(150, 96, "fist", 0.2, true),
+            Move = q => { double s = Math.Abs(Math.Sin(q * 12)); return (0, -s * 5, 0, s * 10, s * 44, 0, Math.Sin(q * 6) * 0.07, 0, s * 10); } }),
+        ('J', "idea", new Pose { mark = "bulb", smile = 0.6, brow = -0.4, gy = -0.6, gx = 0.4, hop = 0.7, roll = 0.06, zoom = 1.1, R = A(152, 62, "point", 0.08, true) }),
+        ('K', "blown", new Pose { eye = "wide", open = 0.9, smile = -0.1, pitch = -0.12, shake = 0.8, sec = 2.4, L = A(-168, -6, "open", -0.45, true), R = A(168, -6, "open", 0.45, true), fx = new[] { "poof", "bolts" } }),
+        ('L', "cry", new Pose { eye = "cry", mark = "gloom", smile = -0.9, open = 0.3, brow = -1, pitch = 0.1, sec = 3.2, zoom = 1.15, L = A(-104, 92, "fist", 0.3, true), R = A(104, 92, "fist", -0.3, true), fx = new[] { "rain" },
+            Move = q => { double s = Math.Sin(q * 16); return (0, s * 3, 0, 0, -s * 3, 0, s * 0.015, 0, 0); } }),
+        ('P', "thumbs", new Pose { mark = "spark", smile = 0.9, cock = 0.7, roll = -0.07, hop = 0.5, zoom = 1.15, sec = 2.2, R = new Arm { x = 146, y = 112, kind = "thumb", angle = -Math.PI / 2, front = true, flip = -1 } }),
+        ('B', "cool", new Pose { eye = "cool", smile = 0.5, roll = -0.09, cock = 1, pitch = -0.06, zoom = 1.15, sec = 3, R = A(140, 40, "point", -0.95, true) }),
+        ('N', "nap", new Pose { eye = "closed", mark = "z", pitch = 0.2, roll = 0.17, open = 0.12, sec = 5, Move = q => (0, 0, 0, 0, 0, 0, Math.Sin(q * 1.6) * 0.05, Math.Sin(q * 1.6) * 0.12, 0) }),
+        ('H', "facepalm", new Pose { eye = "closed", mark = "sweat", smile = -0.6, pitch = 0.16, roll = -0.08, sec = 2.4, zoom = 1.15, R = A(36, -8, "open", -0.45, true), Move = q => (0, 0, 0, 0, 0, 0, Math.Sin(q * 9) * 0.05, 0, 0) }),
+        // faces: Shift + 1 to 8. The keys are what a US keyboard types for those.
+        ('!', "wink", new Pose { eye = "wink", mark = "glint", smile = 0.9, open = 0.3, cock = -0.6, roll = 0.12, yaw = -0.1, zoom = 1.25, sec = 1.8 }),
+        ('@', "cringe", new Pose { eye = "squint", mark = "sweat", mouth = "teeth", brow = -0.9, yaw = -0.32, roll = -0.1, pitch = -0.06, lean = -0.3, gx = -0.5, shake = 0.35, zoom = 1.3, sec = 3 }),
+        ('#', "nervous", new Pose { eye = "dart", mark = "drops", mouth = "wavy", brow = -0.9, pitch = 0.06, shake = 0.5, zoom = 1.25, sec = 4, L = A(-30, 196, "fist", 0.5, true), R = A(30, 196, "fist", -0.5, true),
+            Move = q => { double s = Math.Sin(q * 11); return (s * 5, s * 4, 0, s * 5, -s * 4, 0, 0, 0, 0); } }),
+        ('$', "blush", new Pose { eye = "shy", mark = "heart", mouth = "wavy", smile = 0.4, brow = -0.8, blush = 1, roll = -0.13, pitch = 0.12, gx = 0.7, gy = 0.5, zoom = 1.25, sec = 4, L = A(-26, 204, "point", 0.75, true), R = A(26, 204, "point", -0.75, true),
+            Move = q => { double s = Math.Abs(Math.Sin(q * 4)) * 10; return (-s, 0, 0, s, 0, 0, Math.Sin(q * 2.5) * 0.04, Math.Sin(q * 2.5) * 0.15, 0); } }),
+        ('%', "scared", new Pose { eye = "tiny", mark = "gloom", mouth = "chatter", brow = -1, pale = 1, pitch = 0.08, shake = 1.7, zoom = 1.25, sec = 3.5, L = A(-74, 128, "fist", 0.35, true), R = A(74, 128, "fist", -0.35, true) }),
+        ('^', "bored", new Pose { eye = "sleepy", mark = "...", mouth = "line", roll = 0.2, pitch = 0.08, yaw = 0.12, gy = 0.3, zoom = 1.2, sec = 5, R = A(88, 112, "fist", -0.3, true), Move = q => (0, 0, 0, 0, Math.Sin(q * 1.5) * 4, 0, Math.Sin(q * 1.5) * 0.03, 0, 0) }),
+        ('&', "proud", new Pose { eye = "arch", mark = "spark", mouth = "smirk", brow = -0.3, pitch = -0.24, roll = -0.05, hop = 0.35, zoom = 1.1, sec = 3.2, R = A(36, 172, "fist", -0.7, true), Move = q => (0, 0, 0, q < 0.7 ? Math.Abs(Math.Sin(q * 9)) * 26 : 0, 0, 0, 0, 0, 0) }), // thumps his chest
+        ('*', "confused", new Pose { eye = "odd", mark = "??", mouth = "wavy", cock = 1.6, gx = 0.2, gy = -0.3, zoom = 1.2, sec = 3.6, L = A(-128, -34, "point", 0.75, true),
+            Move = q => (Math.Sin(q * 14) * 7, Math.Cos(q * 14) * 5, 0, 0, 0, 0, Math.Sin(q * 2.4) * 0.15, 0, 0) }),
+        // presenter: arrow keys point, Shift+C counts
+        ('←', "point left", new Pose { yaw = -0.5, roll = 0.05, lean = -0.12, smile = 0.4, gx = -0.8, zoom = 1.05, sec = 3, L = A(-186, 100, "point", -1.5, true), Move = q => (Math.Sin(q * 9) * 7, 0, 0, 0, 0, 0, 0, 0, 0) }),
+        ('→', "point right", new Pose { yaw = 0.5, roll = -0.05, lean = 0.12, smile = 0.4, gx = 0.8, zoom = 1.05, sec = 3, R = A(186, 100, "point", 1.5, true), Move = q => (0, 0, 0, Math.Sin(q * 9) * 7, 0, 0, 0, 0, 0) }),
+        ('↑', "point up", new Pose { pitch = -0.2, roll = -0.06, smile = 0.4, gy = -1, gx = 0.4, zoom = 1, sec = 3, R = A(182, -30, "point", 0.1, true), Move = q => (0, 0, 0, 0, Math.Sin(q * 9) * 8, 0, 0, 0, 0) }),
+        ('↓', "point down", new Pose { pitch = 0.16, smile = 0.4, gy = 0.9, zoom = 1, sec = 3, L = A(-64, 206, "point", Math.PI - 0.15, true), R = A(64, 206, "point", Math.PI + 0.15, true), Move = q => { double s = Math.Sin(q * 9) * 9; return (0, s, 0, 0, s, 0, 0, 0, 0); } }),
+        ('①', "one", new Pose { mark = "1", smile = 0.3, roll = -0.05, cock = 0.5, zoom = 1.15, sec = 2.6, L = A(-158, 56, "point", -0.08, true) }),
+        ('②', "two", new Pose { mark = "2", smile = 0.3, roll = 0.04, zoom = 1.15, sec = 2.6, L = A(-158, 56, "peace", -0.08, true) }),
+        ('③', "three", new Pose { mark = "3", smile = 0.6, roll = -0.04, cock = 0.5, zoom = 1.15, sec = 2.6, L = A(-158, 56, "three", -0.08, true) }),
+        // props and more gestures: Ctrl + 3 to 8 (1 and 2 are the desk and typing, which stay on)
+        ('⑶', "coffee", new Pose { smile = 0.5, roll = -0.04, zoom = 1.15, sec = 4.6, R = A(92, 156, "mug", 0, true),
+            Move = q => { double s = Clamp((q - 0.7) / 0.5) * Clamp((3.1 - q) / 0.5); return (0, 0, 0, -36 * s, -62 * s, -0.42 * s, -0.05 * s, 0, 0); } }),
+        ('⑷', "phone", new Pose { pitch = 0.16, roll = 0.07, yaw = 0.12, smile = 0.25, gx = 0.45, gy = 0.9, cock = 0.4, zoom = 1.15, sec = 5, R = A(76, 168, "phone", -0.14, true), Move = q => (0, 0, 0, 0, Math.Sin(q * 2.2) * 3, Math.Sin(q * 2.2) * 0.03, 0, 0, 0) }),
+        ('⑸', "stop", new Pose { eye = "flat", mouth = "line", brow = 0.7, pitch = -0.05, roll = -0.05, zoom = 1.2, sec = 2.4, R = new Arm { x = 104, y = 136, kind = "open", angle = 0.05, front = true, size = 1.55 } }),
+        ('⑹', "shush", new Pose { eye = "flat", mark = "shh", mouth = "line", cock = 0.8, pitch = 0.05, roll = 0.06, zoom = 1.25, sec = 2.8, R = A(12, 128, "point", -0.04, true) }),
+        ('⑺', "heart hands", new Pose { eye = "happy", mark = "heart", smile = 0.9, roll = 0.07, zoom = 1.15, sec = 3.4, L = new Arm { x = -46, y = 178, kind = "half", front = true, size = 1.25 }, R = new Arm { x = 46, y = 178, kind = "half", front = true, size = 1.25 }, fx = new[] { "hearts" },
+            Move = q => { double s = Math.Sin(q * 6) * 4; return (0, -s, 0, 0, -s, 0, Math.Sin(q * 3) * 0.05, 0, 0); } }),
+        ('⑻', "bow", new Pose { eye = "closed", smile = 0.3, bow = 1, pitch = 0.55, zoom = 1, sec = 2 }),
     };
+    public static readonly string[] PROPS = { "desk", "typing", "coffee", "phone", "stop", "shush", "heart hands", "bow" }; // Ctrl + 1 to 8
+    public const string FACES = "!@#$%^&*", ARROWS = "←→↑↓", COUNT = "①②③";
     static readonly Dictionary<string, Pose> MOODS = new()
     {
         ["calm"] = new(), ["joy"] = new() { eye = "happy", mark = "spark", smile = 0.5 }, ["smug"] = new() { eye = "flat", cock = 1.1, smile = 0.5, roll = -0.05 },
@@ -42,7 +88,10 @@ public class Blocky
     Pose pose = NONE, mood = NONE;
     double age = 99, step, clock, markAge;
     string mark;
-    public void Play(string name) { pose = POSES.First(p => p.name == name).pose; age = 0; }
+    double zoomShare = 1, poseOpen;
+    public void Play(string name, double zoom = 1) { pose = POSES.First(p => p.name == name).pose; age = 0; zoomShare = zoom; }
+    public bool TalkL, TalkR; // hands that move along with the voice
+    public double Loud;
 
     // ---------- springs ----------
     readonly Dictionary<string, (double x, double v)> springs = new();
@@ -57,11 +106,20 @@ public class Blocky
     V Lag(string id, double x, double y, double k, double c, double mx, double my) => (Clamp((Spring(id + "x", x, k, c) - x) * mx, -46, 46), Clamp((Spring(id + "y", y, k, c) - y) * my, -34, 34));
 
     // ---------- live + mood + pose ----------
-    double yaw, pitch, roll, smile, brow, up, cock, gx, gy, lean, hop, open, blinkL, blinkR;
-    string eye;
+    double yaw, pitch, roll, smile, brow, up, cock, gx, gy, lean, hop, open, round, wide, teeth, tongue, blinkL, blinkR, blush, pale, quiet;
+    string eye, mouth;
     public double Zoom = 1;
+    public bool Big; // close-up: chest up, wide shoulders, simpler hair, smaller eyes. Same springs and poses
+    // Poses are made for the small body; the big one has wider shoulders and a longer neck.
+    V Reach(double x, double y) => Big ? (Math.Sign(x) * Math.Min(Math.Abs(x) + Math.Max(0, Math.Abs(x) - 60) * 0.45, Math.Abs(Side) > 0.4 ? 178 : 999), // aside: arms stay in the picture and clear of the big one
+         y + Clamp((y - 130) / 50) * 42) : (x, y);
+    public bool Desk, Typing, Tap; // stay on until switched off; Tap: a key went down in this picture
+    double desk, bow; int taps;
+    public double Walk, Side; // steps to the side: speed; where he stands, -1..1 (he turns to the middle a bit)
+    public Texture Held; // a picture in both hands
+    Texture board; double boardW, boardH, hold;
 
-    class Hold { public string kind = "fist", next = "fist"; public double since; public bool front; public double x, y, a, flip = 1; }
+    class Hold { public string kind = "fist", next = "fist"; public double since; public bool front; public double x, y, a, flip = 1, size = 1; }
     readonly Hold left = new(), right = new();
 
     // Shape of a tracked hand. Points as in Hands.cs.
@@ -70,6 +128,7 @@ public class Blocky
         double D(int a, int b) => Math.Sqrt(Math.Pow(p[a].x - p[b].x, 2) + Math.Pow(p[a].y - p[b].y, 2) + Math.Pow(p[a].z - p[b].z, 2));
         bool Up(int k) => D(k + 3, 0) > D(k + 1, 0) * 1.15;
         bool i = Up(5), m = Up(9), r = Up(13), l = Up(17);
+        if (!i && !m && !r && !l) return D(4, 5) > D(0, 9) * 0.6 ? "thumb" : "fist";
         return i && m && !r && !l ? "peace" : i && !m && !r && !l ? "point" : (i ? 1 : 0) + (m ? 1 : 0) + (r ? 1 : 0) + (l ? 1 : 0) >= 3 ? "open" : "fist";
     }
 
@@ -84,40 +143,50 @@ public class Blocky
         double S(string id, double v, double live = 0) => live + Spring(id, v);
         double head = on ? 0.6 : 1, wob = Math.Max(p.shake, m.shake); // you still steer the head a bit while a pose plays
 
-        yaw = S("yaw", m.yaw + p.yaw, liveYaw * head) + Math.Sin(clock * 39) * 0.03 * wob;
-        pitch = S("pitch", m.pitch + p.pitch, livePitch * head);
+        yaw = S("yaw", m.yaw + p.yaw - Side * 0.14, liveYaw * head) + Math.Sin(clock * 39) * 0.03 * wob;
+        desk = Spring("desk", Desk ? 1 : 0, 170, 21); bow = S("bow", p.bow);
+        bool typing = Typing && Desk && Held == null && (p.L == null || p.R == null); double beat = clock * 15, at = typing && Math.Sin(clock * 1.1) + Math.Sin(clock * 0.47) > -0.9 ? 1 : 0; // short pauses to think
+        int tapped = (int)Math.Floor(beat / Math.PI); Tap = at > 0 && tapped != taps; taps = tapped;
+        pitch = S("pitch", m.pitch + p.pitch + (typing && !on ? 0.1 : 0), livePitch * head);
         roll = S("roll", m.roll + p.roll + mv.roll, liveRoll * head) + Math.Sin(clock * 2.2) * 0.015 + Math.Sin(clock * 46) * 0.012 * wob;
-        lean = S("lean", p.lean + mv.lean, Clamp(side * 0.5, -0.8, 0.8)) + Math.Sin(clock * 1.6) * 0.03;
+        lean = S("lean", p.lean + mv.lean, Clamp(side * 0.5, -0.8, 0.8) + Walk * 0.45) + Math.Sin(clock * 1.6) * 0.03;
         smile = Clamp(S("smile", m.smile + p.smile, f.smile), -1, 1);
-        brow = Clamp(S("brow", m.brow + p.brow, f.browDown * 0.6), -1, 1.1); up = f.browUp;
-        cock = S("cock", m.cock + p.cock); gx = Clamp(S("gx", p.gx, f.gx), -1, 1); gy = Clamp(S("gy", p.gy, f.gy), -1, 1);
+        brow = Clamp(S("brow", m.brow + p.brow, f.browDown * 0.6), -1, 1.1); up = f.browUp + Loud * 0.5;
+        cock = S("cock", m.cock + p.cock); gx = Clamp(S("gx", p.gx, f.gx), -1, 1); gy = Clamp(S("gy", p.gy + (typing && !on ? 0.75 : 0), f.gy), -1, 1);
         hop = p.hop > 0 ? Math.Abs(Math.Sin(age * 9)) * 26 * p.hop * Math.Exp(-age * 0.9) : mv.hop;
-        hop = Spring("hop", hop, 2500, 90);
-        open = Math.Max(f.open, p.open);
-        blinkL = f.blinkL; blinkR = f.blinkR;
+        hop = Spring("hop", Math.Max(hop, Math.Abs(Math.Sin(clock * 13)) * 20 * Math.Min(1, Math.Abs(Walk) * 1.6)), 2500, 90);
+        if (Held != null) { board = Held; double fit = Math.Min(300.0 / board.width, 184.0 / board.height); boardW = board.width * fit; boardH = board.height * fit; }
+        hold = Math.Max(0, Spring("hold", Held != null ? 1 : 0, 230, 20));
+        quiet = f.open > 0.1 ? 0 : quiet + dt; poseOpen = Ease(poseOpen, quiet > 0.25 ? p.open : 0, dt, 0.05); // your own words beat the open mouth of a pose
+        open = Math.Max(f.open, poseOpen); round = f.round; wide = f.wide; teeth = f.teeth; tongue = f.tongue;
+        blinkL = f.blinkL; blinkR = f.blinkR; blush = Clamp(S("blush", p.blush)); pale = Clamp(S("pale", p.pale));
+        mouth = quiet > 0.25 ? p.mouth : null;
         if (!seen) { double q = clock % 3.7; blinkL = blinkR = Clamp(1 - Math.Abs(q - 0.12) / 0.1); } // nobody in view: blink by itself
         eye = p.eye ?? m.eye ?? "dot";
         string now = p.mark ?? m.mark; if (now != mark) { mark = now; markAge = -0.1; } markAge += dt;
-        Zoom = 1 + Spring("zoom", camera ? p.zoom - 1 : 0, 80, 18);
+        Zoom = 1 + Spring("zoom", !camera ? 0 : Held != null ? 0.2 : (p.zoom - 1) * zoomShare, 80, 18);
 
-        foreach (var (d, h, to, track, id) in new[] { (-1, left, p.L, hands.right, "L"), (1, right, p.R, hands.left, "R") })
+        foreach (var (d, h, own, track, id) in new[] { (-1, left, p.L, hands.right, "L"), (1, right, p.R, hands.left, "R") })
         {
-            bool live = to == null && track.up > 0.4 && track.pts != null;
-            Arm goal = to ?? A(d * 118, 236, "fist"); double flip = 1;
+            var to = Held == null ? own : own != null && (p.L == null || p.R == null) ? own : A(d * (boardW * (Big ? 0.55 : 0.5) + 14), Big ? 226 : 236, "fist", -d * 0.25, true); bool onBoard = to != null && to != own; // both hands on the picture; a pose may borrow one
+            Arm rest = !Desk ? A(d * (Big ? 146 : 118), Big ? 400 : 236, "fist") : typing ? A(d * 47, 196 - 15 * at * Math.Max(0, Math.Sin(beat) * d), "fist", d * -0.25, true) : A(d * 104, 198, "fist", d * -0.2, true);
+            bool live = to == null && !(typing && track.up < 0.9) && track.up > 0.4 && track.pts != null;
+            Arm goal = to ?? (p.L == null && p.R == null && (d < 0 ? TalkL : TalkR) ? A(d * (146 + Loud * 14), 176 - Loud * 44, "open", d * (0.75 - Loud * 0.25), true) : rest); double flip = goal.flip;
             if (live)
             {
                 var q = track.pts;
                 double x = Mix(q[0].x, q[9].x, 0.6) * 0.85, y = Mix(q[0].y, q[9].y, 0.6) * 0.85, sx = d * 78, r = Math.Sqrt((x - sx) * (x - sx) + (y - 146) * (y - 146)), k = r > 190 ? 190 / r : 1; // short arms
                 double ax = q[9].x - q[0].x, ay = q[9].y - q[0].y;
-                goal = A(sx + (x - sx) * k, Math.Min(146 + (y - 146) * k, 240), Kind(q), Math.Atan2(ay, ax) + Math.PI / 2, true);
+                goal = A(sx + (x - sx) * k, Math.Min(146 + (y - 146) * k, Desk ? 200 : 240), Kind(q), Math.Atan2(ay, ax) + Math.PI / 2, true);
                 flip = (ax * (q[5].y - q[17].y) - ay * (q[5].x - q[17].x)) * d < 0 ? 1 : -1; // which side the thumb is on
             }
             if (goal.kind != h.next) { h.next = goal.kind; h.since = clock; }
             if (clock - h.since > (live ? 0.1 : 0.05)) { h.kind = h.next; h.flip = flip; }
-            h.front = goal.front;
+            h.front = goal.front; h.size = Spring(id + "z", goal.size);
             double sk = live ? 900 : 290, sc = live ? 44 : 22;
             double turn = goal.angle + (d < 0 ? mv.la : mv.ra), was = springs.TryGetValue(id + "a", out var sa) ? sa.x : turn;
-            h.x = Spring(id + "x", goal.x + (d < 0 ? mv.lx : mv.rx), sk, sc); h.y = Spring(id + "y", goal.y + (d < 0 ? mv.ly : mv.ry), sk, sc);
+            V hand = (goal.x + (d < 0 ? mv.lx : mv.rx), goal.y + (d < 0 ? mv.ly : mv.ry)); if (!onBoard) hand = Reach(hand.x, hand.y);
+            h.x = Spring(id + "x", hand.x, sk, sc); h.y = Spring(id + "y", hand.y, sk, sc);
             h.a = Spring(id + "a", was + Math.IEEERemainder(turn - was, Math.PI * 2), sk, sc); // the short way round
         }
     }
@@ -125,23 +194,12 @@ public class Blocky
     // ---------- drawing ----------
     const string HAIR = "#1c1220", HAIR2 = "#35222f", SKIN = "#bd7d55", SKIN_D = "#96573c", BEARD = "#271823", JK = "#2d2c3b", JK2 = "#403f53", JK_D = "#1e1d29", WHITE = "#f7ecee", INK = "#120b14";
     const double NECK = 112;
-    Pen pen;
+    Pen pen; Color accent;
     static Color Dim(Color rgb, double k) => new(rgb.r * (float)k, rgb.g * (float)k, rgb.b * (float)k);
     static Brush Ghost(Brush b, double a) => Character.With(b.a, a);
 
     // Flat shape with slightly soft corners.
-    void Path(IReadOnlyList<V> p, double r)
-    {
-        pen.New();
-        for (int i = 0, n = p.Count; i < n; i++)
-        {
-            V o = p[(i + n - 1) % n], a = p[i], b = p[(i + 1) % n];
-            double ux = o.x - a.x, uy = o.y - a.y, vx = b.x - a.x, vy = b.y - a.y, lu = Math.Max(Math.Sqrt(ux * ux + uy * uy), 1e-6), lv = Math.Max(Math.Sqrt(vx * vx + vy * vy), 1e-6);
-            double half = Math.Acos(Clamp((ux * vx + uy * vy) / (lu * lv), -1, 1)) / 2, cut = Math.Min(r / Math.Max(Math.Tan(half), 1e-3), Math.Min(lu, lv) * 0.48);
-            pen.L((a.x + ux / lu * cut, a.y + uy / lu * cut)).Q(a, (a.x + vx / lv * cut, a.y + vy / lv * cut));
-        }
-        pen.Z();
-    }
+    void Path(IReadOnlyList<V> p, double r) => pen.Soft(p, r);
     void Fill(IEnumerable<V> p, Brush c, double r = 5) { Path(p as IReadOnlyList<V> ?? p.ToArray(), r); pen.Fill(c); }
     // "x y x y ..." as points. d mirrors.
     static V[] Pts(params double[] n) { var p = new V[n.Length / 2]; for (int i = 0; i < p.Length; i++) p[i] = (n[i * 2], n[i * 2 + 1]); return p; }
@@ -166,16 +224,16 @@ public class Blocky
 
     public void Draw(Pen pen, Color rgb)
     {
-        this.pen = pen;
+        this.pen = pen; accent = rgb;
         double t = clock, sq = 1 + hop * 0.0012 - open * 0.012, talk = open * 6, cr = Math.Cos(roll), sr = Math.Sin(roll);
         Color accentD = Dim(rgb, 0.7), tip = Dim(rgb, 0.54), tipBack = Dim(rgb, 0.27);
 
         pen.Save();
-        pen.Ellipse((0, 372), 150 - hop * 0.8, 18); pen.Fill(new Color(0.08f, 0, 0.04f, 0.4f));
+        if (!Big) pen.Ellipse((0, 372), 150 - hop * 0.8, 18); if (!Big) pen.Fill(new Color(0.08f, 0, 0.04f, 0.4f));
         pen.Translate(0, -hop);
         V B(double x, double y) { double k = Clamp((330 - y) / 230, 0, 1.2); return (x * (1 + (1 - sq) * 0.6) + lean * 46 * k, y + (y < 330 ? (330 - y) * (1 - sq) : 0)); }
         IEnumerable<V> Bs(V[] p, double d = 1) => p.Select(q => B(q.x * d, q.y));
-        V nk = B(0, NECK);
+        V nk = B(0, NECK); nk.y += bow * 74;
         // z = how far a point stands out from the head; a turn slides it sideways
         V H(double x, double y, double z = 0, double w = 0, V s = default)
         {
@@ -194,6 +252,8 @@ public class Blocky
         void HairFill(V[] p, Brush a, Brush b, double from, double r) { double y0 = p.Min(q => q.y), y1 = p.Max(q => q.y); Fill(p, pen.Fade(Mix(y0, y1, from), y1, a, b), r); }
 
         // ===== behind the body =====
+        if (Big) BigBody(B, Bs, sc, sq, rgb, Dim(rgb, 0.36));
+        else {
         Fill(Bs(HOOD), JK_D, 12); Fill(Bs(LINING), accentD, 10);
         foreach (int d in new[] { -1, 1 })
         {
@@ -221,55 +281,151 @@ public class Blocky
             Fill(new V[] { (e.x - 7, e.y - 4), (e.x + 7, e.y - 4), (e.x + 7, e.y + 14), (e.x - 7, e.y + 14) }, WHITE, 3);
         }
 
+        }
+
         // ===== head =====
-        HairFill(Hair(HAIR_BACK, -34, 1), HAIR, tipBack, 0, 22);
+        HairFill(Hair(Big ? HAIR_BACK_B : HAIR_BACK, -34, 1), HAIR, tipBack, 0, Big ? 30 : 22);
         foreach (int d in new[] { -1, 1 })
         {
-            Fill(EAR.Select(q => H(q.x * d, q.y, -6)), d > 0 ? SKIN_D : SKIN, 7);
-            Fill(EAR_IN.Select(q => H(q.x * d, q.y, -4)), d > 0 ? "#7c4230" : SKIN_D, 4);
+            double ex = Big ? 9 : 0; Fill(EAR.Select(q => H((q.x - ex) * d, q.y, -6)), d > 0 ? SKIN_D : SKIN, 7);
+            Fill(EAR_IN.Select(q => H((q.x - ex) * d, q.y, -4)), d > 0 ? "#7c4230" : SKIN_D, 4);
         }
         double jd = open * 12;
-        Fill(Fs(Pts(-100, -92, 100, -92, 106, 6, 88, 80 + jd * 0.6, 42, 106 + jd, -42, 106 + jd, -88, 80 + jd * 0.6, -106, 6)), SKIN, 12);
+        if (Big) Fill(Fs(Pts(-90, -100, 90, -100, 97, 6, 82, 88 + jd * 0.6, 40, 122 + jd, -40, 122 + jd, -82, 88 + jd * 0.6, -97, 6)), SKIN, 14);
+        else Fill(Fs(Pts(-100, -92, 100, -92, 106, 6, 88, 80 + jd * 0.6, 42, 106 + jd, -42, 106 + jd, -88, 80 + jd * 0.6, -106, 6)), SKIN, 12);
         pen.Save(); pen.Clip();
         Fill(Fs(FACE_SHADE), SKIN_D, 4); Fill(Fs(HAIR_SHADE), new Color(110 / 255f, 40 / 255f, 44 / 255f, 0.45f), 5);
         pen.Restore();
-        Fill(Fs(Pts(-108, -4, -98, 14, -88, 38, -64, 47, -34, 38, -12, 33, 0, 38, 12, 33, 34, 38, 64, 47, 88, 38, 98, 14, 108, -4, 100, 82 + jd * 0.6, 62, 120 + jd, 18, 132 + jd, -18, 132 + jd, -62, 120 + jd, -100, 82 + jd * 0.6), 2), BEARD, 8);
+        if (Big) Fill(Fs(Pts(-99, 0, -90, 24, -78, 50, -52, 58, -28, 46, 0, 50, 28, 46, 52, 58, 78, 50, 90, 24, 99, 0, 94, 88 + jd * 0.6, 58, 132 + jd, 18, 146 + jd, -18, 146 + jd, -58, 132 + jd, -94, 88 + jd * 0.6), 2), BEARD, 9);
+        else Fill(Fs(Pts(-108, -4, -98, 14, -88, 38, -64, 47, -34, 38, -12, 33, 0, 38, 12, 33, 34, 38, 64, 47, 88, 38, 98, 14, 108, -4, 100, 82 + jd * 0.6, 62, 120 + jd, 18, 132 + jd, -18, 132 + jd, -62, 120 + jd, -100, 82 + jd * 0.6), 2), BEARD, 8);
         pen.Save(); pen.Clip();
         Fill(Fs(BEARD_SHADE, 2), "#1a0f19", 4);
-        foreach (var q in BEARD_BITS) Fill(new[] { F(q.x, q.y, 3), F(q.x + 15, q.y + 3, 3), F(q.x + 7, q.y + 17, 3) }, "#442c3a", 3);
+        if (!Big) foreach (var q in BEARD_BITS) Fill(new[] { F(q.x, q.y, 3), F(q.x + 15, q.y + 3, 3), F(q.x + 7, q.y + 17, 3) }, "#442c3a", 3);
         pen.Restore();
         foreach (int d in new[] { -1, 1 }) Fill(Fs(CHEEK, 3, d), new Color(0.91f, 0.27f, 0.35f, (float)(0.35 + 0.45 * Math.Max(0, smile))), 4);
-        Fill(Fs(NOSE, 20), SKIN_D, 4);
-        Mouth(F);
-        foreach (int d in new[] { -1, 1 }) Lens(d, F, H, rgb);
-        Fill(Fs(BRIDGE, 17), LENS, 3);
+        if (pale > 0.02) { pen.Save(); Path(Fs(Pts(-100, -92, 100, -92, 106, 6, 98, 44, -98, 44, -106, 6)).ToArray(), 12); pen.Clip(); double p0 = F(0, -80).y, p1 = F(0, 46).y; pen.Rect(-400, p0 - 60, 800, p1 - p0 + 120); pen.Fill(pen.Fade(p0, p1, new Color(0.32f, 0.42f, 0.85f, (float)(0.75 * pale)), new Color(0.45f, 0.55f, 0.9f, (float)(0.12 * pale)))); pen.Restore(); }
+        if (blush > 0.02) foreach (int d in new[] { -1, 1 })
+        {
+            Fill(Fs(Pts(38, 32, 56, 22, 88, 20, 104, 32, 98, 52, 74, 60, 48, 54), 5, d), new Color(1, 0.36f, 0.45f, (float)(0.85 * blush)), 9);
+            for (int i = 0; i < 3; i++) Fill(Fs(Pts(56 + i * 14, 40, 61 + i * 14, 40, 56 + i * 14, 53, 51 + i * 14, 53), 7), new Color(1, 0.85f, 0.88f, (float)(d > 0 ? blush : 0)), 1);
+            for (int i = 0; i < 3; i++) Fill(Fs(Pts(-(84 - i * 14), 40, -(79 - i * 14), 40, -(84 - i * 14), 53, -(89 - i * 14), 53), 7), new Color(1, 0.85f, 0.88f, (float)(d < 0 ? blush : 0)), 1);
+        }
+        Fill(Fs(Big ? NOSE_B : NOSE, 20), SKIN_D, 4);
+        if (Big) // the same mouth, glasses and brows, a little smaller
+        {
+            Mouth((x, y, z) => F(x * 0.9, 78 + (y - 62) * 0.9, z));
+            foreach (int d in new[] { -1, 1 }) Lens(d, (x, y, z) => F(d * 43 + (x - d * 48) * 0.84, y * 0.84, z), H, rgb);
+            Fill(Fs(Pts(-14, -9, 14, -9, 13, -3, -13, -3), 17), LENS, 2);
+        }
+        else
+        {
+            Mouth(F);
+            foreach (int d in new[] { -1, 1 }) Lens(d, F, H, rgb);
+            Fill(Fs(BRIDGE, 17), LENS, 3);
+        }
 
         // hair in front: two big sweeps from the parting
-        HairFill(Hair(HAIR_R, 34, 0.8), "#150d18", tip, 0.55, 10);
-        HairFill(Hair(HAIR_L, 40, 0.8), HAIR, tip, 0.55, 10);
-        foreach (var s in SHINE) Fill(Hair(s, 42, 0.8), HAIR2, 4);
+        HairFill(Hair(Big ? HAIR_R_B : HAIR_R, 34, 0.8), "#150d18", tip, 0.55, Big ? 20 : 10);
+        HairFill(Hair(Big ? HAIR_L_B : HAIR_L, 40, 0.8), HAIR, tip, 0.55, Big ? 20 : 10);
+        if (Big) { Fill(Hair(SHINE_B, 42, 0.8), HAIR2, 12); Fill(Hair(Pts(58, -138, 92, -124, 112, -84, 84, -106), 36, 0.8), "#2a1a28", 10); }
+        else foreach (var s in SHINE) Fill(Hair(s, 42, 0.8), HAIR2, 4);
         foreach (int d in new[] { -1, 1 }) // two loose tufts
         {
-            double w = d < 0 ? 15 : 14; V a = H(d < 0 ? 6 : 20, -158, 20), e = d < 0 ? H(-34, -230, 10, 0.55, sf) : H(66, -234, 10, 0.5, sf), m = ((a.x + e.x) / 2 + d * 13, (a.y + e.y) / 2 + 6);
+            double ty = Big ? -14 : 0;
+            double w = d < 0 ? 15 : 14; V a = H(d < 0 ? 6 : 20, -158 + ty, 20), e = d < 0 ? H(-34, -230 - ty * 0.4, 10, 0.55, sf) : H(66, -234 - ty * 0.4, 10, 0.5, sf), m = ((a.x + e.x) / 2 + d * 13, (a.y + e.y) / 2 + 6);
             Fill(new V[] { (a.x - w, a.y), (m.x - w * 0.75, m.y), e, (m.x + w * 0.75, m.y + 5), (a.x + w, a.y + 4) }, HAIR, 5);
         }
-        foreach (var (h, d) in new[] { (left, -1), (right, 1) }) if (h.front) DrawArm(h, d, sq, B);
+        if (desk > 0.01) Table(t, rgb);
+        bool card = hold > 0.02 && board != null; // arms behind the picture, hands in front of it
+        if (card)
+        {
+            foreach (var (h, d) in new[] { (left, -1), (right, 1) }) if (h.front) DrawArm(h, d, sq, B, true, false);
+            V at = B(0, Big ? 222 : 230); double w = boardW / 2 * (Big ? 1.1 : 1), z = boardH / 2 * (Big ? 1.1 : 1);
+            pen.Save(); pen.Translate(at.x + lean * 14, at.y + (1 - hold) * 70); pen.Rotate(roll * 0.25 + Math.Sin(t * 1.7) * 0.012); pen.Scale(hold, hold);
+            Fill(Pts(-w - 5, -z - 1, w + 17, -z - 1, w + 17, z + 19, -w - 5, z + 19), new Color(0.1f, 0, 0.04f, 0.4f), 7); Fill(Pts(-w - 11, -z - 11, w + 11, -z - 11, w + 11, z + 11, -w - 11, z + 11), WHITE, 8);
+            pen.Image(board, -w, -z, w * 2, z * 2);
+            pen.Restore();
+        }
+        foreach (var (h, d) in new[] { (left, -1), (right, 1) }) if (h.front) DrawArm(h, d, sq, B, !card, true);
         Mark(H(176, -128), H(-150, -160), rgb);
         pen.Restore();
     }
 
+    void BigBody(Func<double, double, V> B, Func<V[], double, IEnumerable<V>> Bs, V sc, double sq, Color rgb, Color lining)
+    {
+        Fill(Bs(HOOD_B, 1), JK_D, 26); Fill(Bs(LINING_B, 1), lining, 20);
+        Fill(Bs(Pts(-40, 96, 40, 96, 46, 190, -46, 190), 1), SKIN_D, 6);
+        foreach (var (h, d) in new[] { (left, -1), (right, 1) }) if (!h.front) DrawArm(h, d, sq, B);
+        Fill(Bs(Pts(-60, 158, -36, 168, 0, 176, 36, 168, 60, 158, 60, 700, -60, 700), 1), "#15131b", 10);
+        foreach (int d in new[] { -1, 1 })
+        {
+            Fill(Bs(JACKET_B, d), d > 0 ? JK_D : JK, 16);
+            Fill(Bs(Pts(36, 190, 54, 190, 46, 700, 28, 700), d), JK2, 3);
+            Fill(Bs(Pts(76, 262, 134, 258, 134, 306, 105, 322, 76, 308), d), d > 0 ? "#343345" : JK2, 6); Fill(Bs(Pts(100, 300, 110, 300, 110, 310, 100, 310), d), WHITE, 4);
+            Fill(Bs(COLLAR_B, d), d > 0 ? "#3a394c" : "#4b4a61", 9);
+            V a = B(d * 20, 182), e = (B(d * 21, 262).x + sc.x * 1.1, B(0, d > 0 ? 272 : 258).y + sc.y * 0.7); // cords
+            Fill(new V[] { (a.x - 5, a.y), (a.x + 5, a.y), (e.x + 5, e.y), (e.x - 5, e.y) }, rgb, 2);
+            Fill(new V[] { (e.x - 8, e.y - 4), (e.x + 8, e.y - 4), (e.x + 8, e.y + 18), (e.x - 8, e.y + 18) }, WHITE, 3);
+        }
+        foreach (double y in new[] { 226.0, 274, 322 }) Fill(new[] { B(36, y), B(46, y), B(46, y + 10), B(36, y + 10) }, WHITE, 4);
+    }
+
+    // Desk with keyboard and cup. It slides up from below and stands still when he hops.
+    void Table(double t, Color rgb)
+    {
+        pen.Save(); pen.Translate(0, hop + (1 - desk) * 420); if (Big) { pen.Translate(0, -18); pen.Scale(1.3, 1.3); }
+        foreach (int d in new[] { -1, 1 }) { Fill(Flip(Pts(196, 250, 222, 250, 216, 376, 200, 376), d), d > 0 ? "#3a2430" : "#4a2e3a", 4); }
+        Fill(Pts(-214, 250, 214, 250, 208, 300, -208, 300), "#2b1a24", 4);
+        Fill(Pts(-222, 206, 222, 206, 252, 240, -252, 240), "#8a5742", 6); Fill(Pts(-222, 206, -60, 206, -110, 240, -252, 240), "#9b664d", 6);
+        Fill(Pts(-252, 238, 252, 238, 250, 260, -250, 260), "#5f3a34", 5);
+        Fill(Pts(-80, 214, 80, 214, 90, 236, -90, 236), INK, 5); Fill(Pts(-80, 211, 80, 211, 89, 231, -89, 231), "#35333f", 5);
+        for (int r = 0; r < 3; r++) for (int i = 0; i < 11; i++) { double y = 213.5 + r * 5.6, w = 13.2 + r * 0.5, x = (i - 5.5) * w; Fill(Pts(x + 1.2, y, x + w - 1.2, y, x + w - 1.2, y + 4, x + 1.2, y + 4), i == 10 && r == 2 || i == 0 && r == 0 ? (Brush)rgb : "#d9d2de", 1); }
+        if (left.kind != "mug" && right.kind != "mug") { pen.Translate(172, 196); Cup(t, rgb); }
+        pen.Restore();
+    }
+    // Cup with its handle to the right; 0,0 = its middle.
+    void Cup(double t, Color rgb)
+    {
+        Fill(Pts(20, -20, 42, -20, 46, -12, 46, 10, 40, 18, 18, 20, 18, 10, 34, 8, 36, 4, 36, -8, 33, -11, 20, -11), "#d8c8d0", 4);
+        Fill(Pts(-26, -30, 26, -30, 23, 28, -23, 28), WHITE, 6); Fill(Pts(8, -30, 26, -30, 23, 28, 2, 28), "#d8c8d0", 6);
+        Fill(Pts(-25.5, -12, 25.5, -12, 24.5, 6, -24.5, 6), rgb, 1); Fill(Pts(-23, -30, 23, -30, 21, -24, -21, -24), "#4a2618", 2);
+        for (int i = 0; i < 2; i++) // steam
+        {
+            double q = (t * 0.55 + i * 0.5) % 1, x = -9 + i * 18, y = -38 - q * 34, a = Math.Min(q * 4, (1 - q) * 1.6) * 0.5;
+            double W(double k) => x + Math.Sin(k * 5 + t * 3 + i * 2) * 5; Fill(Pts(W(0) - 3, y, W(0.5) - 4, y - 11, W(1) - 1, y - 23, W(1) + 1, y - 23, W(0.5) + 4, y - 11, W(0) + 3, y), new Color(1, 1, 1, (float)Clamp(a)), 3);
+        }
+    }
+
     void Mouth(Func<double, double, double, V> F)
     {
-        double w = 22 + smile * 9 - (eye == "wide" ? 8 : 0), y = 62;
+        double w = Math.Max(9, 22 + smile * 9 - (eye == "wide" ? 8 : 0) + wide * 6 - round * 13), y = 62;
         V[] M(params double[] n) => Pts(n).Select(q => F(q.x, q.y, 6)).ToArray();
+        void Line(int n, Func<double, V> at) { pen.New(); for (int i = 0; i <= n; i++) { V q = at((double)i / n); pen.L(F(q.x, q.y, 6)); } pen.Stroke("#e07a6c", 7); }
+        if (mouth is "teeth" or "chatter")
+        {
+            double b = mouth == "chatter" ? Math.Abs(Math.Sin(clock * 34)) * 6 : 0, k = mouth == "chatter" ? 27 : 34; y = 60;
+            Fill(M(-k - 4, y - 4, k + 4, y - 7, k + 3, y + 25 + b, -k - 2, y + 26 + b), "#5c0a1e", 7);
+            Fill(M(-k, y, k, y - 3, k, y + 8, -k, y + 9), "#ffffff", 3); Fill(M(-k, y + 11 + b, k, y + 10 + b, k - 1, y + 21 + b, -k + 1, y + 22 + b), "#ffffff", 3);
+            for (int i = -2; i <= 2; i++) { double x = i * k * 0.36; Fill(M(x - 1, y - 2, x + 1, y - 2, x + 1, y + 23 + b, x - 1, y + 23 + b), new Color(0.36f, 0.04f, 0.12f, 0.45f), 0.1); }
+            return;
+        }
+        if (mouth == "wavy") { Line(24, q => (-30 + 60 * q, 68 + Math.Sin(q * 15 + clock * 9) * 4.5 - smile * 26 * (q - 0.5) * (q - 0.5) * 2)); return; }
+        if (mouth == "line") { Line(1, q => (-20 + 40 * q, 72 - 8 * q)); return; }
+        if (mouth == "smirk") { Line(12, q => (-24 + 54 * q, 66 + 9 * Math.Sin(q * 2.2) - 20 * q * q)); return; }
         if (open > 0.08)
         {
-            double h = 8 + open * 34;
-            Fill(M(-w, y - smile * 4, -w * 0.4, y - 2, w * 0.4, y - 2, w, y - smile * 4 - 2, w * 0.72, y + h * 0.75, w * 0.2, y + h, -w * 0.3, y + h, -w * 0.76, y + h * 0.7), "#5c0a1e", 5);
+            double h = 8 + open * 34, side = y - smile * 4 + round * (h * 0.3 + smile * 4);
+            V[] Lips(double g) => M(-w - g, side, -w * (0.4 + round * 0.15), y - 2 - g, w * (0.4 + round * 0.15), y - 2 - g, w + g, side - 2 * (1 - round), w * 0.72 + g, y + h * 0.75 + g * 0.5, w * 0.2, y + h + g, -w * 0.3, y + h + g, -w * 0.76 - g, y + h * 0.7 + g * 0.5);
+            if (round > 0.15) Fill(Lips(5 * round), "#c9685c", 7); // pushed-out lips
+            Fill(Lips(0), "#5c0a1e", 5);
             pen.Save(); pen.Clip();
-            Fill(M(-w, y + h * 0.55, w * 0.1, y + h * 0.42, w, y + h * 0.6, w, y + h + 8, -w, y + h + 8), "#ff6d78", 4);
-            Fill(M(-w - 4, y - 14, w + 4, y - 14, w + 4, y + 5, -w - 4, y + 4), "#ffffff", 2);
+            double top = 0.55 - tongue * 0.32;
+            Fill(M(-w, y + h * (top + tongue * 0.2), w * 0.1, y + h * (top - 0.13), w, y + h * (top + 0.05 + tongue * 0.2), w, y + h + 8, -w, y + h + 8), "#ff6d78", 4);
+            double bite = y + 5 * (1 - round) + teeth * h * 0.55;
+            if (round < 0.8) Fill(M(-w - 4, y - 14, w + 4, y - 14, w + 4, bite, -w - 4, bite - 1), "#ffffff", 2);
             pen.Restore();
+            double lip = Clamp((teeth - wide - 0.4) * 2.5); // f, v: the lower lip comes up to the teeth
+            if (lip > 0.05) Fill(M(-w * 0.8, y + h * 0.5, w * 0.8, y + h * 0.5, w * 0.7, y + h * 0.5 + 9 * lip, -w * 0.7, y + h * 0.5 + 9 * lip), "#e07a6c", 4);
         }
         else Fill(M(-w, y - smile * 7, -w * 0.5, y + smile * 3, w * 0.5, y + smile * 3, w + 2, y - smile * 9 - 1, w + 2, y - smile * 9 + 5, w * 0.5, y + smile * 3 + 7, -w * 0.5, y + smile * 3 + 7, -w, y - smile * 7 + 6), "#e07a6c", 3);
     }
@@ -277,55 +433,86 @@ public class Blocky
     const string LENS = "#ece6f2";
     void Lens(int d, Func<double, double, double, V> F, Func<double, double, double, double, V, V> H, Color rgb)
     {
+        string eye = this.eye == "wink" ? d > 0 ? "happy" : "dot" : this.eye == "odd" ? d > 0 ? "wide" : "flat" : this.eye == "squint" && d < 0 ? "happy" : this.eye;
         V[] G(double k, double ox = 0, double oy = 0) => RIM.Select(q => { var p = F(d * (49 + q.x * k), -2 + q.y * k, 14); return new V(p.x + ox, p.y + oy); }).ToArray();
-        Fill(G(1, 4, 8), new Color(0.23f, 0.04f, 0.1f, 0.28f), 9); Fill(G(1), LENS, 9);
-        Fill(G(0.8), d > 0 ? "#a96a48" : "#cb8c63", 7);
+        Fill(G(1, 4, 8), new Color(0.23f, 0.04f, 0.1f, 0.28f), 9); Fill(G(1), eye == "cool" ? INK : LENS, 9);
+        Fill(G(Big ? 0.86 : 0.8), eye == "cool" ? "#231a2e" : d > 0 ? "#a96a48" : "#cb8c63", 7);
         pen.Save(); pen.Clip();
         double cx = d * 48 + gx * 10, cy = gy * 9, seen = 1 - (d < 0 ? blinkR : blinkL);
-        void E(Brush c, double r, params double[] n) => Fill(Pts(n).Select(q => F(cx + q.x, cy + q.y, 14)), c, r);
+        double small = Big ? 0.74 : 1; void E(Brush c, double r, params double[] n) { double z = c.a == ((Brush)"#8a4f37").a || c.a == ((Brush)"#b0714d").a ? 1 : small; Fill(Pts(n).Select(q => F(cx + q.x * z, cy + q.y * z, 14)), c, r * z); }
         if (eye == "happy") E(INK, 3, -d * 17, -19, -d * 19, -10, d * 7, 0, -d * 19, 11, -d * 16, 20, d * 21, 4, d * 21, -4);
+        else if (eye == "cool") { }
+        else if (eye == "closed") E(INK, 3, -19, -5, -9, 3, 9, 3, 19, -5, 19, 2, 10, 10, -10, 10, -19, 2);
+        else if (eye == "arch") E(INK, 3, -20, 7, -11, -7, 0, -11, 11, -7, 20, 7, 14, 11, 7, 1, 0, -2, -7, 1, -14, 11);
         else if (seen < 0.3) E(INK, 3, -18, -1, 18, -3, 18, 4, -18, 6);
         else if (eye == "wide") { E("#ffffff", 9, -19, -8, -9, -20, 9, -20, 19, -8, 19, 8, 9, 20, -9, 20, -19, 8); E(INK, 6, -7, -7, 7, -7, 7, 7, -7, 7); }
+        else if (eye is "dart" or "tiny") // white all round, a small pupil that jumps or shakes
+        {
+            double x = eye == "dart" ? (Math.Sin(clock * 5.2) > 0 ? 8 : -8) : Math.Sin(clock * 41) * 2, r = eye == "dart" ? 7 : 4.5;
+            E("#ffffff", 9, -21, -9, -10, -22, 10, -22, 21, -9, 21, 9, 10, 22, -10, 22, -21, 9); E(INK, 4, x - r, -r, x + r, -r, x + r, r, x - r, r);
+        }
         else if (eye == "love") { double k = 1 + Math.Sin(clock * 7) * 0.08; E(rgb, 4, Pts(0, 21, -21, 0, -20, -13, -10, -19, 0, -10, 10, -19, 20, -13, 21, 0).SelectMany(q => new[] { q.x * k, q.y * k }).ToArray()); E("#ffffff", 2, -13, -11, -7, -13, -7, -6, -13, -4); }
         else
         {
-            double h = 21 * seen * (eye == "flat" ? 0.62 : 1); bool hollow = eye == "void";
+            double h = 21 * seen * (eye is "flat" or "squint" ? 0.62 : 1); bool hollow = eye == "void";
             E(hollow ? rgb : INK, 7, -12, -h * 0.7, -6, -h, 6, -h, 12, -h * 0.7, 12, h * 0.7, 6, h, -6, h, -12, h * 0.7);
             if (hollow) E(INK, 4, -5, -h * 0.55, 5, -h * 0.55, 5, h * 0.55, -5, h * 0.55);
             else { E("#ffffff", 3, -8, -h * 0.72, 1, -h * 0.78, 1, -h * 0.2, -8, -h * 0.14); E(rgb, 2, 3, h * 0.3, 8, h * 0.25, 8, h * 0.6, 3, h * 0.65); }
             // eyelid: level, falling to the nose (angry) or away from it (sad)
-            double tilt = eye == "angry" ? 16 : eye == "sad" ? -14 : 0;
-            if (eye is "flat" or "angry" or "sad") E(d > 0 ? "#8a4f37" : "#b0714d", 2, -d * 30, -40, d * 30, -40, d * 30, -10 - tilt * 0.6, -d * 30, -10 + tilt);
+            double tilt = eye == "angry" ? 16 : eye is "sad" or "cry" or "squint" ? -14 : eye == "shy" ? -8 : 0, low = eye == "sleepy" ? 12 : eye == "shy" ? -5 : 0; Brush lid = d > 0 ? "#8a4f37" : "#b0714d";
+            if (eye is "flat" or "angry" or "sad" or "cry" or "squint" or "shy" or "sleepy") E(lid, 2, -d * 34, -46, d * 34, -46, d * 34, -10 + low - tilt * 0.6, -d * 34, -10 + low + tilt);
+            if (eye == "sleepy") E(INK, 1, -34, 0, 34, 0, 34, 5, -34, 5);
+            if (eye == "squint") E(lid, 2, -34, 9, 34, 9, 34, 46, -34, 46);
         }
         Fill(SLANT.Select(q => F(d * 49 + q.x + yaw * 26, q.y, 14)), new Color(1, 1, 1, 0.3f), 1);
         pen.Restore();
         if (eye == "sad") { double q = clock * 0.7 % 1, y = 34 + q * 46; if (d < 0) Fill(new[] { F(-56, y - 13, 16), F(-47, y + 3, 16), F(-56, y + 11, 16), F(-65, y + 3, 16) }, new Color(0.62f, 0.85f, 1, (float)Math.Min(1, (1 - q) * 3)), 4); }
+        if (eye == "cry") // two streams that run down the cheeks
+        {
+            double W(double y) => 9 + Math.Sin(y * 0.16 - clock * 14) * 2.5;
+            var ys = new[] { 30.0, 48, 66, 84, 102 };
+            Fill(ys.Select(y => F(d * (54 + W(y)), y, 18)).Concat(ys.Reverse().Select(y => F(d * (54 - W(y)), y, 18))), "#9fd8ff", 6);
+            Fill(ys.Select(y => F(d * (54 + W(y) * 0.2), y + 4, 19)).Concat(ys.Reverse().Select(y => F(d * (54 - W(y) * 0.4), y + 4, 19))), "#e2f4ff", 3);
+        }
         Fill(new[] { F(d * 84, -16, 14), H(d * 112, -14, 0, 0, default), H(d * 112, -6, 0, 0, default), F(d * 84, -6, 14) }, LENS, 3);
         double by = -50 - (eye == "wide" ? 16 : 0) - up * 13 + brow * 9 - (d > 0 ? cock * 12 : 0), ti = brow * 14;
         Fill(Pts(20, by - 2 + ti, 52, by - 12, 84, by - 4 - ti * 0.3, 84, by + 6 - ti * 0.3, 52, by + 2, 21, by + 11 + ti).Select(q => F(d * q.x, q.y, 16)), HAIR, 4);
     }
 
-    void DrawArm(Hold h, int d, double sq, Func<double, double, V> B)
+    void DrawArm(Hold h, int d, double sq, Func<double, double, V> B, bool arm = true, bool hand = true)
     {
-        V s = B(d * 78, 146), hp = (h.x + lean * 30, h.y + (1 - sq) * 60);
-        double dx = hp.x - s.x, dy = hp.y - s.y, l = Math.Sqrt(dx * dx + dy * dy), bend = Math.Max(0, (132 - l * 0.5) * 0.62);
+        V s = Big ? B(d * 136, 206) : B(d * 78, 146), hp = (h.x + lean * 30, h.y + (1 - sq) * 60);
+        double dx = hp.x - s.x, dy = hp.y - s.y, l = Math.Sqrt(dx * dx + dy * dy), bend = Math.Max(0, ((Big ? 165 : 132) - l * 0.5) * 0.62), th = Big ? 1.32 : 1;
         V m = (s.x + dx * 0.5 + d * bend * 0.55, s.y + dy * 0.5 + bend * 0.55);
         void Seg(V a, V b, double w0, double w1, Brush c)
         {
+            w0 *= th; w1 *= th;
             double ux = b.x - a.x, uy = b.y - a.y, n = Math.Max(Math.Sqrt(ux * ux + uy * uy), 1e-6); ux /= n; uy /= n;
             Fill(new V[] { (a.x - uy * w0 - ux * 8, a.y + ux * w0 - uy * 8), (b.x - uy * w1, b.y + ux * w1), (b.x + uy * w1, b.y - ux * w1), (a.x + uy * w0 - ux * 8, a.y - ux * w0 - uy * 8) }, c, 9);
         }
         double mx = hp.x - m.x, my = hp.y - m.y, ml = Math.Max(Math.Sqrt(mx * mx + my * my), 1);
         V wr = (hp.x - mx / ml * 26, hp.y - my / ml * 26), near = (Mix(wr.x, m.x, 0.12), Mix(wr.y, m.y, 0.12));
-        Seg(s, m, 31, 33, JK); Seg(m, wr, 33, 27, d > 0 ? "#343345" : JK2); Seg(near, wr, 29, 28, JK_D);
+        if (arm) { Seg(s, m, 31, 33, JK); Seg(m, wr, 33, 27, d > 0 ? "#343345" : JK2); Seg(near, wr, 29, 28, JK_D); }
+        if (!hand) return;
 
-        double c = Math.Cos(h.a), n = Math.Sin(h.a), f = d * h.flip;
+        double c = Math.Cos(h.a) * h.size, n = Math.Sin(h.a) * h.size, f = d * h.flip;
         void P(Brush color, double r, params double[] q) => Fill(Pts(q).Select(p => new V(hp.x + p.x * f * c - p.y * n, hp.y + p.x * f * n + p.y * c)), color, r);
+        if (h.kind == "mug") { pen.Save(); pen.Translate(hp.x, hp.y); pen.Scale(d, 1); pen.Rotate(h.a * d); pen.Translate(-54, -4); Cup(clock, accent); pen.Restore(); }
+        if (h.kind == "phone") { P(INK, 9, -30, -92, 30, -92, 30, 26, -30, 26); P("#3b3a4c", 8, -26, -88, 26, -88, 26, 22, -26, 22); P(INK, 6, -21, -83, 1, -83, 1, -57, -21, -57); P("#8fb4ff", 3, -17, -79, -9, -79, -9, -71, -17, -71); P("#8fb4ff", 3, -11, -69, -3, -69, -3, -61, -11, -61); }
+        if (h.kind == "half") // half a heart: fingers bend over the top, thumb reaches down to the point
+        {
+            P(SKIN_D, 8, 20, 4, 34, 26, 24, 50, 2, 46, -2, 20);
+            P(SKIN, 9, 24, 14, 32, -14, 22, -40, 0, -50, -22, -44, -38, -26, -36, -12, -22, -16, -8, -26, 4, -22, 8, -8, 2, 10);
+            P("#cf8f66", 8, 26, 10, 22, 30, -8, 44, -36, 52, -38, 40, -18, 28, 2, 6);
+            return;
+        }
         if (h.kind == "open") { P(SKIN, 8, -34, -22, -46, -46, -34, -54, -20, -32); P(SKIN, 8, -20, -30, -20, -66, -4, -68, -4, -30); P(SKIN, 8, -3, -30, 2, -70, 18, -67, 14, -28); P(SKIN, 8, 12, -28, 26, -58, 39, -50, 30, -20); }
         if (h.kind == "peace") { P(SKIN, 8, -20, -24, -30, -72, -13, -76, -2, -28); P(SKIN, 8, 0, -26, 16, -76, 32, -69, 20, -22); }
+        if (h.kind == "three") { P(SKIN, 8, -24, -22, -36, -66, -20, -72, -8, -28); P(SKIN, 8, -9, -28, -8, -78, 9, -78, 8, -28); P(SKIN, 8, 7, -26, 21, -72, 36, -65, 22, -20); }
         if (h.kind == "point") P(SKIN, 8, -10, -24, -9, -78, 9, -78, 12, -24);
+        if (h.kind == "thumb") P("#cf8f66", 9, -16, -30, -56, -28, -66, -14, -60, 2, -20, 8);
         P(SKIN, 8, -32, -18, -18, -36, 16, -36, 33, -16, 30, 18, 12, 32, -16, 30, -33, 12); P(SKIN_D, 8, 10, -36, 33, -16, 30, 18, 12, 32, 2, 31, 16, 6);
-        P("#cf8f66", 8, -34, 4, -44, -14, -32, -24, -14, -8, -12, 8);
+        if (h.kind != "thumb") P("#cf8f66", 8, -34, 4, -44, -14, -32, -24, -14, -8, -12, 8);
         if (h.kind != "open") { P(SKIN_D, 2, -8, -14, 12, -15, 12, -10, -8, -9); P(SKIN_D, 2, -6, 0, 14, -1, 14, 4, -6, 5); }
     }
 
@@ -340,6 +527,39 @@ public class Blocky
         }
         if (mark == "!") { S(o, 0, WHITE, 4, -14, -50, 14, -54, 8, 2, -6, 2); S(o, 0, WHITE, 4, -8, 12, 9, 11, 8, 27, -7, 28); }
         if (mark == "?") { S(o, 0, WHITE, 3, -20, -40, -8, -56, 14, -56, 26, -40, 20, -20, 8, -10, 8, 2, -7, 2, -7, -16, 8, -30, 8, -39, -6, -39, -8, -28, -20, -30); S(o, 0, WHITE, 4, -7, 12, 8, 12, 8, 27, -7, 27); }
+        if (mark == "ha") foreach (var (at, z) in new[] { (o, 1.0), (o2, 0.8) })
+        {
+            double b = 1 + Math.Sin(clock * 24 + z * 9) * 0.1;
+            S(at, 0, WHITE, 2, Pts(-44, -24, -33, -24, -33, -6, -19, -6, -19, -24, -8, -24, -8, 24, -19, 24, -19, 5, -33, 5, -33, 24, -44, 24).SelectMany(q => new[] { q.x * z * b, q.y * z * b }).ToArray());
+            S(at, 0, WHITE, 2, Pts(16, -24, 30, -24, 44, 24, 32, 24, 29, 12, 17, 12, 14, 24, 2, 24).SelectMany(q => new[] { q.x * z * b, q.y * z * b }).ToArray());
+        }
+        if (mark == "z") for (int i = 0; i < 3; i++)
+        {
+            double q = (clock * 0.45 + i / 3.0) % 1, z = 0.5 + q * 0.9;
+            S((o.x - 20 + q * 85 + Math.Sin(q * 7) * 8, o.y + 75 - q * 175), 0, Character.With(((Brush)WHITE).a, Math.Min(1, Math.Min(q * 6, (1 - q) * 4))), 2, Pts(-14, -16, 14, -16, 14, -8, -2, 8, 14, 8, 14, 16, -14, 16, -14, 8, 2, -8, -14, -8).SelectMany(p => new[] { p.x * z, p.y * z }).ToArray());
+        }
+        if (mark == "sweat") S(o, -0.25 - roll, "#9fd8ff", 5, 0, -34, 17, 6, 11, 24, -11, 24, -17, 6);
+        if (mark is "1" or "2" or "3") { pen.Save(); pen.Translate(o.x + 4, o.y); pen.Scale(k, k); pen.Rotate(roll + 0.1); pen.Text(mark, -pen.Wide(mark, 128) / 2 + 5, 53, 128, new Color(0.1f, 0, 0.04f, 0.5f)); pen.Text(mark, -pen.Wide(mark, 128) / 2, 47, 128, Color.white); pen.Restore(); }
+        if (mark == "shh") { double w = pen.Wide("Shhh", 62); pen.Save(); pen.Translate(o.x + 12, o.y + 20); pen.Scale(k, k); pen.Rotate(0.1); pen.Text("Shhh", -w / 2 + 3, 3, 62, new Color(0.1f, 0, 0.04f, 0.5f)); pen.Text("Shhh", -w / 2, 0, 62, Color.white); pen.Restore(); }
+        if (mark == "glint") { S(o, 0, "#ffd166", 2, 0, -46, 10, -10, 44, 0, 10, 10, 0, 46, -10, 10, -44, 0, -10, -10); S((o.x + 44, o.y + 52), 0, WHITE, 2, 0, -20, 5, -5, 20, 0, 5, 5, 0, 20, -5, 5, -20, 0, -5, -5); }
+        if (mark == "drops") for (int i = 0; i < 4; i++) // sweat flies off on both sides
+        {
+            double q = (clock * 1.1 + i * 0.27) % 1, z = 0.75 * Math.Min(1, q * 5) * Math.Min(1, (1 - q) * 4); int d = i % 2 * 2 - 1; V at = d > 0 ? o : o2;
+            S((at.x + d * (q * 46 - 14), at.y + (i > 1 ? 58 : 0) - q * 26), d * 0.9 - 0.25 - roll, "#9fd8ff", 5, Pts(0, -34, 17, 6, 11, 24, -11, 24, -17, 6).SelectMany(p => new[] { p.x * z, p.y * z }).ToArray());
+        }
+        if (mark == "...") for (int i = 0; i < 3; i++) if (markAge % 2 > i * 0.45) S((o.x - 14 + i * 34, o.y), -0.25 - roll, WHITE, 4, -10, -10, 10, -10, 10, 10, -10, 10);
+        if (mark == "??") foreach (var (at, z, turn) in new[] { (o, 1.0, 0.0), ((o.x + 62, o.y + 44), 0.7, 0.35) }) // two of them, rocking
+        {
+            double[] Z(params double[] n) => n.Select(x => x * z).ToArray(); double r = turn + Math.Sin(clock * 5 + z * 4) * 0.14;
+            S(at, r, WHITE, 3, Z(-20, -40, -8, -56, 14, -56, 26, -40, 20, -20, 8, -10, 8, 2, -7, 2, -7, -16, 8, -30, 8, -39, -6, -39, -8, -28, -20, -30)); S(at, r, WHITE, 3, Z(-7, 12, 8, 12, 8, 27, -7, 27));
+        }
+        if (mark == "bulb")
+        {
+            V up = (o.x - 20, o.y - 26);
+            for (int i = 0; i < 5; i++) S(up, (i - 2) * 0.72 - 0.25, "#ffd166", 2, -4, -62, 4, -62, 3, -46, -3, -46);
+            S(up, -0.25, "#ffd166", 8, -16, -36, 16, -36, 30, -14, 24, 8, 12, 20, -12, 20, -24, 8, -30, -14); S(up, -0.25, "#fff0c2", 4, -14, -26, 0, -28, -10, -6, -20, -10);
+            S(up, -0.25, WHITE, 3, -11, 23, 11, 23, 9, 38, -9, 38);
+        }
         if (mark == "anger") for (int i = 0; i < 4; i++) S(o, i * Math.PI / 2, WHITE, 3, 6, -36, 15, -34, 17, -17, 34, -15, 36, -6, 8, -7);
         if (mark == "gloom") for (int i = 0; i < 4; i++) { double y = (i % 2) * 14, l = 58 + i % 3 * 18; S((o2.x + i * 17 - 46, o2.y + 20), -0.25 - roll, "#8fb4ff", 2, -3, y, 3, y, 3, y + l, -3, y + l); }
         if (mark == "heart") foreach (var (at, z) in new[] { (o, 1.0), (o2, 0.6) }) S(at, 0, rgb.r > 0.6 ? WHITE : rgb, 5, Pts(0, 34, -32, 4, -32, -16, -17, -28, 0, -14, 17, -28, 32, -16, 32, 4).SelectMany(q => new[] { q.x * z, q.y * z }).ToArray());
@@ -360,5 +580,11 @@ public class Blocky
         HAIR_BACK = Pts(-116, 60, -148, 30, -132, -4, -168, -34, -152, -92, -122, -100, -124, -156, -66, -184, -34, -170, 4, -204, 66, -202, 90, -176, 136, -168, 142, -120, 170, -96, 162, -40, 138, -18, 152, 24, 120, 60, 60, 40, -60, 40),
         HAIR_L = Pts(26, -150, -52, -160, -116, -116, -142, -52, -138, 2, -120, 44, -108, 2, -94, 20, -86, -26, -64, -6, -56, -44, -26, -24, -16, -62, 30, -88),
         HAIR_R = Pts(14, -150, 76, -154, 124, -110, 146, -50, 140, 4, 122, 46, 112, 0, 97, 16, 90, -34, 66, -18, 58, -60, 24, -88);
+    // the close-up
+    static readonly V[] HOOD_B = Pts(-158, 206, -168, 148, -122, 92, 122, 92, 168, 148, 158, 206), LINING_B = Pts(-108, 190, -116, 138, -80, 108, 80, 108, 116, 138, 108, 190),
+        JACKET_B = Pts(50, 176, 96, 160, 140, 172, 174, 204, 166, 262, 166, 700, 36, 700, 44, 300), COLLAR_B = Pts(48, 150, 96, 142, 142, 182, 100, 232, 54, 206), NOSE_B = Pts(-8, 8, 6, 4, 15, 36, -13, 38),
+        HAIR_BACK_B = Pts(-92, 84, -136, 62, -130, 22, -156, -20, -136, -66, -146, -118, -92, -172, 0, -200, 92, -176, 146, -122, 138, -68, 158, -22, 132, 22, 138, 62, 94, 84, 50, 30, -50, 30),
+        HAIR_L_B = Pts(34, -172, -48, -172, -112, -124, -134, -44, -114, 34, -94, -14, -66, -44, -14, -66, 34, -112),
+        HAIR_R_B = Pts(14, -172, 78, -162, 124, -110, 134, -40, 114, 34, 96, -12, 80, -50, 48, -80, 22, -116), SHINE_B = Pts(-96, -92, -72, -130, -22, -146, -46, -122, -80, -84);
     static readonly V[][] SHINE = { Pts(-92, -118, -34, -146, 6, -142, -48, -118, -82, -78), Pts(-122, -52, -108, -84, -104, -40, -116, -6), Pts(44, -142, 84, -134, 112, -96, 92, -108), Pts(122, -60, 130, -40, 128, -8, 118, -34) };
 }

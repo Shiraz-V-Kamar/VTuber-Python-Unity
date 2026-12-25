@@ -2,7 +2,7 @@
 using System;
 using System.Collections.Generic;
 
-public class Face { public double blinkL, blinkR, open, round, wide, smile, browUp, browDown, gx, gy; }
+public class Face { public double blinkL, blinkR, open, round, wide, smile, browUp, browDown, gx, gy, teeth, tongue; } // teeth, tongue: only from a voice file
 
 public class Scores : Dictionary<string, float>
 {
@@ -49,6 +49,7 @@ public static class Mapping
         f.blinkL = Ease(f.blinkL, to.blinkL, dt, 0.02); f.blinkR = Ease(f.blinkR, to.blinkR, dt, 0.02);
         f.open = Ease(f.open, to.open, dt, 0.04); f.round = Ease(f.round, to.round, dt, 0.04);
         f.wide = Ease(f.wide, to.wide, dt, 0.04); f.smile = Ease(f.smile, to.smile, dt, 0.04);
+        f.teeth = Ease(f.teeth, to.teeth, dt, 0.03); f.tongue = Ease(f.tongue, to.tongue, dt, 0.03);
         f.browUp = Ease(f.browUp, to.browUp, dt, 0.04); f.browDown = Ease(f.browDown, to.browDown, dt, 0.04);
         f.gx = Ease(f.gx, to.gx, dt, 0.04); f.gy = Ease(f.gy, to.gy, dt, 0.04);
     }

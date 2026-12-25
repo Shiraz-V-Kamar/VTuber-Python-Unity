@@ -28,6 +28,10 @@ Shader "Studio/Pen"
             float r = length(i.uv), a = i.col.a * (r < 0.4 ? lerp(1, 0.35, r / 0.4) : lerp(0.35, 0, saturate((r - 0.4) / 0.6)));
             return float4(i.col.rgb * a, a);
         }
+        Texture2D _Letters; SamplerState sampler_Letters;
+        float4 text(V2F i) : SV_Target { float a = i.col.a * _Letters.Sample(sampler_Letters, i.uv).a; return float4(i.col.rgb * a, a); }
+        Texture2D _Picture; SamplerState sampler_Picture;
+        float4 image(V2F i) : SV_Target { float4 c = _Picture.Sample(sampler_Picture, i.uv); c.a *= i.col.a; return float4(c.rgb * c.a, c.a); }
         ENDHLSL
 
         Pass { ColorMask 0 Stencil { WriteMask 127 Comp Always PassFront IncrWrap PassBack DecrWrap }
@@ -70,6 +74,16 @@ Shader "Studio/Pen"
             HLSLPROGRAM
             #pragma vertex vert
             #pragma fragment flat
+            ENDHLSL }
+        Pass { Blend One OneMinusSrcAlpha
+            HLSLPROGRAM
+            #pragma vertex vert
+            #pragma fragment text
+            ENDHLSL }
+        Pass { Blend One OneMinusSrcAlpha
+            HLSLPROGRAM
+            #pragma vertex vert
+            #pragma fragment image
             ENDHLSL }
     }
 }

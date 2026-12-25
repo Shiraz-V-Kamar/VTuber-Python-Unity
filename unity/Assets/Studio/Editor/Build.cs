@@ -70,8 +70,8 @@ public static class Build
         Assert(hands.left.goal == L && hands.right.goal == R, "two hands with one label");
         var one = new Hands(); one.See(One(L, false), 0);
         Assert(one.left.goal != null && one.right.goal == null, "a hand far on one side belongs there");
-        var v = Hands.Window(default, (640, 200, 3), 1280, 720);
-        Assert(v.x >= 0 && v.x + v.side <= 1280 && v.y == (720 - v.side) / 2 && Hands.Window(v, (650, 205, 3), 1280, 720) == v, "window");
+        var win = Hands.Window(default, (640, 200, 3), 1280, 720);
+        Assert(win.x >= 0 && win.x + win.side <= 1280 && win.y == (720 - win.side) / 2 && Hands.Window(win, (650, 205, 3), 1280, 720) == win, "window");
         for (int i = 0; i < 9; i++) hands.Update(i * 33, 0.033);
         Assert(hands.left.up > 0.9, "arm comes up");
         for (int i = 0; i < 60; i++) hands.Update(1000 + i * 33, 0.033);
@@ -82,12 +82,40 @@ public static class Build
         Show("fist", 0, 200); Assert(fired.Count == 0, "too short");
         Show("fist", 200, 1500); Show(null, 1500, 1560); Show("fist", 1566, 2500); Assert(string.Join(",", fired) == "fist", "once");
         Show(null, 2500, 3300); Show("fist", 3300, 4000); Show("peace", 4000, 4600); Assert(string.Join(",", fired) == "fist,fist,peace", "again after a rest");
+        // Speech: the shape that is on at a time
+        var v = new Voice { samples = new float[Recorder.RATE * 2], cues = Voice.Parse("0.00\tX\r\n0.50\tD\r\n1.00\tA\r\n1.50\tF\r\n") };
+        double Open(double t) { var f = new Face(); v.Speak(t, f); return f.open; }
+        Assert(Open(0.2) == 0 && Open(0.5) > 0.9 && Open(0.99) > 0.9 && Open(1.2) == 0 && Open(1.7) > 0.1 && Open(5) == 0, "mouth follows the voice");
+
+        var (_, pw, ph, px) = Pictures.Read("x", System.Text.Encoding.ASCII.GetBytes("P7\nWIDTH 2\nHEIGHT 1\nDEPTH 4\nMAXVAL 255\nTUPLTYPE RGB_ALPHA\nENDHDR\nabcdefgh"));
+        Assert(pw == 2 && ph == 1 && px[0] == 'a' && px[7] == 'h', "picture pixels");
+
+        // Gestures: words become poses, longer sayings win, not too many, every pose exists
+        string Plan(string text, double each, double gap) => string.Join(",", Gestures.Plan(text.Split(' ').Select((w, i) => (1 + i * each, w)).ToList(), new(), gap).Select(p => p.pose));
+        Assert(Plan("hello i made a mistake", 1, 3) == "wave,facepalm" && Plan("i have no idea", 1, 3) == "shrug" && Plan("i have an idea", 1, 3) == "idea", "words to poses");
+        Assert(Plan("you three", 0.2, 3) == "three" && Plan("maybe think you", 1, 3) == "think" && Plan("love love love", 2, 1) == "blush" && Plan("first second", 2, 7) == "one,two", "gesture spacing");
+        Assert(Gestures.Words("2 [Debug] ##word[0.07-0.10]: <s>\n2 [Debug] ##word[2.10-2.30]: will(2)\n1 [Debug] ##word[0.10-0.30]: don't\n") is { Count: 2 } heard && heard[0].word == "don't" && heard[1] == (2.1, "will"), "heard words");
+        Assert(Gestures.Spans(v.cues, 2) is { Count: 1 } sp && sp[0] == (0.5, 2), "phrases");
+        foreach (var r in Gestures.RULES) Assert(r.pose == "look" || Blocky.POSES.Any(p => p.name == r.pose), "gesture pose " + r.pose);
+
+        foreach (var n in Blocky.PROPS) Assert(n is "desk" or "typing" || Blocky.POSES.Any(p => p.name == n), "prop " + n);
+
+        // Sounds: all there, loud enough, no clipping. Words: cut at spaces only.
+        var noises = Sounds.Built();
+        foreach (var (name, s) in noises) { float peak = s.Max(x => Math.Abs(x)); Assert(peak > 0.5f && peak <= 0.81f && Math.Abs(s[^1]) < 0.05f, "sound " + name); }
+        foreach (var n in Sounds.KEYS.Select(k => k.name).Concat(Sounds.FOR.Values)) Assert(noises.ContainsKey(n), "no sound " + n);
+        foreach (var n in Sounds.FOR.Keys) Assert(Blocky.PROPS.Contains(n) || Blocky.POSES.Any(p => p.name == n) || Resources.LoadAll<ParticleSystem>("Effects").Any(p => p.name.EndsWith(" " + n)) || "lightning glitch burst punch".Contains(n), "sound for nothing: " + n);
+        Assert(string.Join("|", Cards.Wrap("one two  three extraordinarily", 8, t => t.Length)) == "one two|three|extraordinarily", "wrap");
+
         // The blocky one: hand shapes, and keys that do not clash
         P3[] fist = Fake(1); foreach (int k in new[] { 8, 12, 16, 20 }) fist[k] = fist[k - 3];
-        Assert(Blocky.Kind(Fake(1)) == "open" && Blocky.Kind(fist) == "fist", "hand shapes");
+        fist[4] = fist[5]; P3[] thumb = (P3[])fist.Clone(); thumb[4] = new P3(fist[5].x + 90, fist[5].y);
+        Assert(Blocky.Kind(Fake(1)) == "open" && Blocky.Kind(fist) == "fist" && Blocky.Kind(thumb) == "thumb", "hand shapes");
+        var effects = Resources.LoadAll<ParticleSystem>("Effects").Select(p => p.name.Substring(2)).ToArray();
+        foreach (var p in Blocky.POSES) foreach (var fx in p.pose.fx) Assert(effects.Contains(fx), "effect " + fx);
         P3[] peace = Fake(1); foreach (int k in new[] { 16, 20 }) peace[k] = peace[k - 3];
         Assert(Blocky.Kind(peace) == "peace", "peace");
-        var keys = "ctgfmvhnoqwer12345678" + string.Concat(Blocky.POSES.Select(p => p.key)) + string.Concat(Resources.LoadAll<ParticleSystem>("Effects").Select(p => p.name[0]));
+        var keys = "ctgfmvhnoqwer12345678" + string.Concat(Studio.PRESENT.Select(p => p.key)) + string.Concat(Cards.KEYS.Select(p => p.key)) + string.Concat(Sounds.KEYS.Select(p => p.key)) + string.Concat(Blocky.POSES.Select(p => p.key)) + string.Concat(Resources.LoadAll<ParticleSystem>("Effects").Select(p => p.name[0]));
         Assert(keys.Distinct().Count() == keys.Length, "one job per key: " + keys);
         Debug.Log("[studio] checks ok");
     }
@@ -133,17 +161,28 @@ public static class Build
         var a = Environment.GetCommandLineArgs(); string to = a[Array.IndexOf(a, "-out") + 1];
         var pen = new Pen(); var rt = new RenderTexture(960, 960, 24, RenderTextureFormat.ARGB32) { antiAliasing = 8 }; var flat = new RenderTexture(960, 960, 0, RenderTextureFormat.ARGB32);
         var tex = new Texture2D(960, 960, TextureFormat.RGBA32, false); var rgb = new Color(1, 43 / 255f, 64 / 255f);
+        Face say = null; Texture2D held = null; bool desk = false, typing = false, big = false;
         void Shot(string name, string mood, string pose, double yaw, double open, bool arms)
         {
-            var b = new Blocky(); var hands = new Hands();
+            var b = new Blocky { Big = big, Held = held, Desk = desk, Typing = typing }; var hands = new Hands();
             if (arms) foreach (int d in new[] { -1, 1 }) { var h = d < 0 ? hands.right : hands.left; h.up = 1; h.pts = Fake(d); }
-            for (int i = 0; i < 60; i++) { if (i == 30 && pose != null) b.Play(pose); b.Update(1 / 30.0, new Face { open = open }, mood, yaw, yaw * 0.3, -yaw * 0.2, 0, hands, true, false); b.Draw(pen, rgb); pen.Begin(960, 960); }
-            Blocky.Room(pen, 960, 960, rgb, 2, yaw); pen.SetTransform(1.42, 480, 480 - 86 * 1.42); b.Draw(pen, rgb);
+            for (int i = 0; i < 60; i++) { if (i == 30 && pose != null) b.Play(pose); b.Update(1 / 30.0, say ?? new Face { open = open }, mood, yaw, yaw * 0.3, -yaw * 0.2, 0, hands, true, false); b.Draw(pen, rgb); pen.Begin(960, 960); }
+            Blocky.Room(pen, 960, 960, rgb, 2, yaw); pen.SetTransform(big ? 1.77 : 1.42, 480, big ? 480 - 50 * 1.77 : 480 - 86 * 1.42); b.Draw(pen, rgb);
             pen.End(rt, Color.clear); Graphics.Blit(rt, flat);
             RenderTexture.active = flat; tex.ReadPixels(new Rect(0, 0, 960, 960), 0, 0); RenderTexture.active = null;
             File.WriteAllBytes($"{to}/{name}.png", tex.EncodeToPNG());
         }
-        for (int i = 0; i < 8; i++) { Shot($"s{i}", Character.MOOD_NAMES[i], null, i % 2 == 0 ? 0.25 : -0.4, i % 3 * 0.35, i == 0); Shot($"s{8 + i}", "calm", Blocky.POSES[i].name, 0, 0.1, false); }
+        for (int i = 0; i < 8; i++) { Shot($"s{i}", Character.MOOD_NAMES[i], null, i % 2 == 0 ? 0.25 : -0.4, i % 3 * 0.35, i == 0); }
+        for (int i = 0; i < Blocky.POSES.Length; i++) Shot($"s{8 + i}", "calm", Blocky.POSES[i].name, 0, 0.1, false);
+        held = new Texture2D(320, 180); held.SetPixels(Enumerable.Range(0, 320 * 180).Select(i => i / 320 < 60 ? Color.blue : i % 320 < 160 ? Color.yellow : Color.green).ToArray()); held.Apply(); // first rows = top of the picture: blue
+        Shot("held_plain", "joy", null, 0, 0.2, true); Shot("held_point", "calm", "point left", 0, 0.1, false); held = null;
+        desk = true; Shot("desk_plain", "calm", null, 0, 0.2, false); Shot("desk_live", "joy", null, 0, 0.2, true); Shot("desk_coffee", "calm", "coffee", 0, 0, false); Shot("desk_wave", "calm", "wave", 0, 0, false); Shot("desk_bow", "calm", "bow", 0, 0, false);
+        typing = true; Shot("desk_typing", "calm", null, 0, 0, false); desk = typing = false;
+        big = true; Shot("big_0", "calm", null, 0, 0, false); Shot("big_1", "joy", null, 0.4, 0.6, true); int bi = 2;
+        foreach (var n in new[] { "wave", "point", "think", "angry", "facepalm", "clap", "scared", "blush", "coffee", "phone", "stop", "shush", "heart hands", "bow", "point right", "cry" }) Shot($"big_{bi++}", "calm", n, 0, 0, false);
+        desk = typing = true; Shot("big_18", "calm", null, 0, 0, false); typing = false; Shot("big_19", "calm", "coffee", 0, 0, false); desk = false;
+        held = new Texture2D(320, 180); Shot("big_20", "calm", null, 0, 0, false); held = null; big = false;
+        foreach (var (letter, x) in Voice.SHAPES) { say = new Face { open = x.open, round = x.round, wide = x.wide, teeth = x.teeth, tongue = x.tongue }; Shot("mouth_" + letter, "calm", null, 0, 0, false); }
         Debug.Log("[studio] sheet done");
     }
 

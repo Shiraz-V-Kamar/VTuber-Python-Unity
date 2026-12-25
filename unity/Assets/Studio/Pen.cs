@@ -39,7 +39,7 @@ public class Pen : IDisposable
     struct Vert { public Vector2 pos, uv; public Color col; }
     struct Op { public int pass, start, count; public bool clip; }
     struct State { public double a, b, c, d, e, f, alpha; public bool add, clip; }
-    const int FILL = 0, STROKE = 1, COVER = 2, SOFT = 4, CLIP = 6, UNCLIP = 7; // passes of Pen.shader; +1 = add light
+    const int FILL = 0, STROKE = 1, COVER = 2, SOFT = 4, CLIP = 6, UNCLIP = 7, TEXT = 8, IMAGE = 9; // passes of Pen.shader; +1 = add light
 
     Vert[] verts = new Vert[1 << 17];
     int count;
@@ -76,6 +76,8 @@ public class Pen : IDisposable
         cmd.SetRenderTarget(target);
         cmd.ClearRenderTarget(true, !over, clear);
         cmd.SetGlobalBuffer("_Verts", buffer);
+        if (picture != null) cmd.SetGlobalTexture("_Picture", picture);
+        if (font != null) cmd.SetGlobalTexture("_Letters", font.material.mainTexture);
         cmd.SetGlobalVector("_Size", new Vector4(Width, Height));
         foreach (var o in ops)
         {
@@ -134,6 +136,55 @@ public class Pen : IDisposable
     }
     public Pen Arc(V o, double r) => Ellipse(o, r, r);
     public Pen Rect(double x, double y, double w, double h) => M((x, y)).L((x + w, y)).L((x + w, y + h)).L((x, y + h)).Z();
+
+    // Corners cut round by r.
+    public void Soft(IReadOnlyList<V> p, double r)
+    {
+        New();
+        for (int i = 0, n = p.Count; i < n; i++)
+        {
+            V o = p[(i + n - 1) % n], a = p[i], b = p[(i + 1) % n];
+            double ux = o.x - a.x, uy = o.y - a.y, vx = b.x - a.x, vy = b.y - a.y, lu = Math.Max(Math.Sqrt(ux * ux + uy * uy), 1e-6), lv = Math.Max(Math.Sqrt(vx * vx + vy * vy), 1e-6);
+            double half = Math.Acos(Math.Clamp((ux * vx + uy * vy) / (lu * lv), -1, 1)) / 2, cut = Math.Min(r / Math.Max(Math.Tan(half), 1e-3), Math.Min(lu, lv) * 0.48);
+            L((a.x + ux / lu * cut, a.y + uy / lu * cut)).Q(a, (a.x + vx / lv * cut, a.y + vy / lv * cut));
+        }
+        Z();
+    }
+
+    // ---------- text ----------
+    const int INK = 64; // letter size in the font picture
+    static Font font;
+    static Font Type => font != null ? font : font = Font.CreateDynamicFontFromOSFont(new[] { "Segoe UI", "Arial" }, INK);
+    public void Ready(string all) => Type.RequestCharactersInTexture(all, INK, FontStyle.Bold); // before the first Text of a picture: new letters may move the old ones
+    public double Wide(string t, double size)
+    {
+        Ready(t); double w = 0;
+        foreach (char c in t) if (Type.GetCharacterInfo(c, out var g, INK, FontStyle.Bold)) w += g.advance;
+        return w * size / INK;
+    }
+    public void Text(string t, double x, double y, double size, Color c) // x = left, y = the line it stands on
+    {
+        Ready(t); double k = size / INK; int at = count; c.a *= (float)s.alpha;
+        foreach (char ch in t)
+        {
+            if (!Type.GetCharacterInfo(ch, out var g, INK, FontStyle.Bold)) continue;
+            double l = x + g.minX * k, r = x + g.maxX * k, top = y - g.maxY * k, low = y - g.minY * k;
+            int i = count; Quad(T((l, top)), T((r, top)), T((r, low)), T((l, low)), c);
+            verts[i].uv = verts[i + 3].uv = g.uvTopLeft; verts[i + 1].uv = g.uvTopRight; verts[i + 2].uv = verts[i + 4].uv = g.uvBottomRight; verts[i + 5].uv = g.uvBottomLeft;
+            x += g.advance * k;
+        }
+        Op_(TEXT, at);
+    }
+
+    // ---------- picture ----------
+    Texture picture; // ponytail: one picture per drawing is all the app needs
+    public void Image(Texture t, double x, double y, double w, double h)
+    {
+        picture = t; int at = count; var c = new Color(1, 1, 1, (float)s.alpha);
+        Quad(T((x, y)), T((x + w, y)), T((x + w, y + h)), T((x, y + h)), c);
+        for (int i = at; i < count; i++) { int k = (i - at) switch { 0 or 3 => 0, 1 => 1, 2 or 4 => 2, _ => 3 }; verts[i].uv = new Vector2(k is 1 or 2 ? 1 : 0, k >= 2 ? 1 : 0); }
+        Op_(IMAGE, at);
+    }
 
     // ---------- color ----------
     public Brush Fade(double y0, double y1, Brush a, Brush b) => Linear((0, y0), (0, y1), a, b, b, 1);

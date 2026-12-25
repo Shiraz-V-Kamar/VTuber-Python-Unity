@@ -23,18 +23,117 @@ Your face, head and hands move it. Keys play a pose on top; your lips keep movin
 | S | Point | L | Angry |
 | D | Cheer | P | Peace sign |
 | J | Think | B | Dance (5 seconds) |
+| Shift A | Clap | Shift L | Cry |
+| Shift S | Shrug | Shift P | Thumbs up |
+| Shift D | Laugh | Shift B | Cool: sunglasses |
+| Shift J | Idea | Shift N | Nap |
+| Shift K | Mind blown | Shift H | Facepalm |
+| Shift 1 | Wink | Shift 5 | Scared |
+| Shift 2 | Cringe | Shift 6 | Bored |
+| Shift 3 | Nervous | Shift 7 | Proud |
+| Shift 4 | Blush | Shift 8 | Confused |
 
 | Key | Effect | Key | Effect | Hand sign |
 |---|---|---|---|---|
 | Y | Confetti | 9 | Fire | Open palm: confetti |
 | U | Stars | 0 | Rain | Peace sign: stars |
 | I | Hearts | Z | Poof | Fist: fire |
+| Shift Y | Snow | Shift Z | Bolts | |
+| Shift U | Coins | Shift M | Music notes | |
+| Shift I | Bubbles | X | Petals | |
 
 A big smile, a shocked face or an angry face changes the mood and plays its pose by itself. Switch that off with **Big smile, shock or anger plays a pose**. Picking a mood by hand (1 to 8) stops the app from reading moods off your face; **Pick mood from my face** turns it back on.
 
-**Make your own effect in Unity:** copy a prefab in `unity/Assets/Studio/Resources/Effects`, change its Particle System, and name it key, space, name (`x bubbles`). It gets a key and a button by itself. Order in Layer below 0 draws it behind the character. Then build again. These effects also work on the other characters.
+**Make your own effect in Unity:** copy a prefab in `unity/Assets/Studio/Resources/Effects`, change its Particle System, and name it key, space, name (`. leaves`). A capital letter means Shift. It gets a key and a button by itself. Order in Layer below 0 draws it behind the character. Then build again. These effects also work on the other characters.
 
 Shapes, poses and moods are in `Blocky.cs`. Mask, goggles, hood, horns and halo are for the characters below only.
+
+### Close-up
+
+Press **F9** again to switch between the small blocky character and his close-up: chest up, wide shoulders, small eyes. Press it once more to go back.
+Everything works in both: face, hands, poses, props, pictures and talking.
+
+### Props and more gestures (hold Ctrl)
+
+| Key | What he does |
+|---|---|
+| Ctrl 1 | Desk with keyboard and cup. Again: away |
+| Ctrl 2 | Types until you press it again. Brings the desk |
+| Ctrl 3 | Drinks coffee |
+| Ctrl 4 | Looks at his phone |
+| Ctrl 5 | Stop hand |
+| Ctrl 6 | Shush |
+| Ctrl 7 | Heart hands |
+| Ctrl 8 | Bow |
+
+These work with the blocky character. All other poses work at the desk too.
+
+### He gestures by himself
+
+While a voice file talks, the blocky character moves by himself. He listens for words and picks a fitting pose:
+
+| You say | He does |
+|---|---|
+| hi, welcome, see you, bye | Waves |
+| first, second, third | Counts |
+| idea, mistake, crazy, love, funny, careful | Light bulb, facepalm, mind blown, blush, laugh, nervous |
+| subscribe, below, description | Points down |
+| love you all, thanks for watching | Heart hands, bow |
+| stop, quiet, coffee, phone | Stop hand, shush, drinks, looks at his phone |
+| look, picture, check this | Points at the big picture, or to the side |
+
+Between those, his hands move along with the voice.
+
+- **Calm, Normal, Lively** in the panel sets how often he does it. The switch above turns it off.
+- Your own pose keys go first. He waits three seconds after you press one.
+- Words work in English only. For another language, tick the "not English" box: then he moves with the pauses instead.
+- To add words, edit the list at the top of `unity/Assets/Studio/Gestures.cs` and build again.
+
+### Presenter
+
+| Key | What he does |
+|---|---|
+| Arrow keys | Point left, right, up or down |
+| Shift + left or right arrow | Stand on that side |
+| Shift + down arrow | Back to the middle |
+| Shift C | Count: one, two, three. After 12 seconds it starts again at one |
+| Shift V | Hold up a picture. Again: put it away |
+| Shift O | Show the picture big. He steps aside and points at it |
+| Shift X | Next picture |
+
+Press **Open picture folder** and put pictures in (PNG, JPG, WebP and more). They come in the order of their file names.
+Left and right mean left and right in the video. The preview stops acting as a mirror while this matters.
+Pointing, counting and holding work with the blocky character. Standing and big pictures work with every character.
+
+### YouTube pop-ups and sounds
+
+These work with every character and are part of the video. The words are never mirrored.
+
+| Hold Shift | Pop-up | Key | Sound | Key | Sound |
+|---|---|---|---|---|---|
+| Q | Subscribe | , | Pop | [ | Correct |
+| W | Like | . | Whoosh | ] | Drums |
+| E | Bell | / | Ding | - | Sparkle |
+| R | All three | ; | Boom | = | Coin |
+| T | Name bar | ' | Wrong | \\ | Sad |
+| G | Speech bubble | | | | |
+
+Type your name and bubble texts in the panel. Each line is one bubble; every press shows the next line. Press Escape to leave a text box, so the keys work again.
+Pose and effect keys also make a sound. You can switch that off.
+
+**Your own sounds:** press **Add my own sounds**, put files in, press **Load them**. Each file gets a button. For a key too, start the file name with a free key and a space: `( boing.mp3`. A file named like a built-in sound (`pop.mp3`) replaces it.
+Wear headphones, or the microphone records the sounds a second time.
+
+### Talk from a recording
+
+The mouth can follow a voice file instead of the camera. It uses nine mouth shapes and works with every character.
+
+1. In the app, under **Talk from a recording**, press **Open voice folder** and put your file in. Sound and video files both work.
+2. Pick the file. Wait for "is ready".
+3. Press **Try it**, or **Record it**. The recording stops by itself at the end.
+
+Pose, mood and effect keys work while it talks. With a camera on, your head and hands still move the character.
+For better lips, add a `.txt` with the same name and the spoken words. For other languages, tick **The voice is not English**.
 
 ### The gas-mask characters
 
@@ -58,6 +157,7 @@ See-through background saves a ProRes 4444 `.mov` (about 15 MB per second); the 
 - **Change a drawing:** edit `unity/art/looks.html`, open it, press **Save Looks.json**, put the file in `unity/Assets/Studio/Resources`. How parts move is in `Character.cs`.
 - **Check:** menu **Studio > Run checks**.
 - **Tracker:** [MediaPipeUnityPlugin](https://github.com/homuler/MediaPipeUnityPlugin) (MIT).
+- **Lip sync:** [Rhubarb Lip Sync](https://github.com/DanielSWolf/rhubarb-lip-sync) (MIT) finds the mouth shapes. It runs on your computer; no sound is uploaded.
 
 ---
 

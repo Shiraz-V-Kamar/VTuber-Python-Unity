@@ -35,3 +35,5 @@ unity/Builds/
 unity/*.csproj
 unity/*.sln*
 *.tgz
+unity/Assets/StreamingAssets/rhubarb/
+unity/Assets/StreamingAssets/rhubarb.meta
