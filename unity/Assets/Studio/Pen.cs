@@ -68,13 +68,13 @@ public class Pen : IDisposable
         s = new State { a = 1, d = 1, alpha = 1 }; Butt = false; Dash = null;
     }
 
-    public void End(RenderTexture target, Color clear)
+    public void End(RenderTexture target, Color clear, bool over = false) // over: draw on top of what is there
     {
         if (buffer == null || buffer.count < count) { buffer?.Dispose(); buffer = new GraphicsBuffer(GraphicsBuffer.Target.Structured, verts.Length, 32); }
         buffer.SetData(verts, 0, 0, count);
         cmd.Clear();
         cmd.SetRenderTarget(target);
-        cmd.ClearRenderTarget(true, true, clear);
+        cmd.ClearRenderTarget(true, !over, clear);
         cmd.SetGlobalBuffer("_Verts", buffer);
         cmd.SetGlobalVector("_Size", new Vector4(Width, Height));
         foreach (var o in ops)

@@ -4,7 +4,7 @@ An Implementation of VTuber (Both 3D and Live2D) using Python and Unity. Support
 
 ## Avatar app (Unity): act on camera, get a video
 
-Webcam and mic in, talking character out, saved as a video file. Eight male gas-mask characters, black and blood red, that you swap live while recording. Flat drawn art with real depth, so it turns with your head.
+Webcam and mic in, talking character out, saved as a video file. A small blocky character with big springy poses, plus eight male gas-mask characters, black and blood red. Swap them live while recording. Flat drawn art with real depth, so it turns with your head.
 
 Needs Unity 6000.3.10f1 and [ffmpeg](https://ffmpeg.org) on the PATH.
 
@@ -12,6 +12,31 @@ Needs Unity 6000.3.10f1 and [ffmpeg](https://ffmpeg.org) on the PATH.
 2. Open the `unity` folder in Unity and pick the menu **Studio > Build Avatar.exe**. The app lands in `unity/Builds`.
 3. Start `Avatar.exe`, relax your face, look at the camera and press **C**.
 4. Press **Record**, act, press **Stop**. The file lands in `Videos/Avatar`.
+
+### The blocky character (F9)
+
+Your face, head and hands move it. Keys play a pose on top; your lips keep moving.
+
+| Key | Pose | Key | Pose |
+|---|---|---|---|
+| A | Wave | K | Shock |
+| S | Point | L | Angry |
+| D | Cheer | P | Peace sign |
+| J | Think | B | Dance (5 seconds) |
+
+| Key | Effect | Key | Effect | Hand sign |
+|---|---|---|---|---|
+| Y | Confetti | 9 | Fire | Open palm: confetti |
+| U | Stars | 0 | Rain | Peace sign: stars |
+| I | Hearts | Z | Poof | Fist: fire |
+
+A big smile, a shocked face or an angry face changes the mood and plays its pose by itself. Switch that off with **Big smile, shock or anger plays a pose**. Picking a mood by hand (1 to 8) stops the app from reading moods off your face; **Pick mood from my face** turns it back on.
+
+**Make your own effect in Unity:** copy a prefab in `unity/Assets/Studio/Resources/Effects`, change its Particle System, and name it key, space, name (`x bubbles`). It gets a key and a button by itself. Order in Layer below 0 draws it behind the character. Then build again. These effects also work on the other characters.
+
+Shapes, poses and moods are in `Blocky.cs`. Mask, goggles, hood, horns and halo are for the characters below only.
+
+### The gas-mask characters
 
 | Key | Character | Key | Character |
 |---|---|---|---|

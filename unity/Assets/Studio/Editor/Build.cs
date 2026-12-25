@@ -82,6 +82,13 @@ public static class Build
         Show("fist", 0, 200); Assert(fired.Count == 0, "too short");
         Show("fist", 200, 1500); Show(null, 1500, 1560); Show("fist", 1566, 2500); Assert(string.Join(",", fired) == "fist", "once");
         Show(null, 2500, 3300); Show("fist", 3300, 4000); Show("peace", 4000, 4600); Assert(string.Join(",", fired) == "fist,fist,peace", "again after a rest");
+        // The blocky one: hand shapes, and keys that do not clash
+        P3[] fist = Fake(1); foreach (int k in new[] { 8, 12, 16, 20 }) fist[k] = fist[k - 3];
+        Assert(Blocky.Kind(Fake(1)) == "open" && Blocky.Kind(fist) == "fist", "hand shapes");
+        P3[] peace = Fake(1); foreach (int k in new[] { 16, 20 }) peace[k] = peace[k - 3];
+        Assert(Blocky.Kind(peace) == "peace", "peace");
+        var keys = "ctgfmvhnoqwer12345678" + string.Concat(Blocky.POSES.Select(p => p.key)) + string.Concat(Resources.LoadAll<ParticleSystem>("Effects").Select(p => p.name[0]));
+        Assert(keys.Distinct().Count() == keys.Length, "one job per key: " + keys);
         Debug.Log("[studio] checks ok");
     }
 
@@ -116,6 +123,27 @@ public static class Build
             Shot($"e{i}", Character.MOOD_NAMES[i], Of(2), 0.1, 0, false);
             var mix = new Gear { look = i, outfit = (i + 3) % 8, maskOf = (i + 5) % 8, goggles = i % 3, hood = i % 4 == 1, horns = i % 3 == 0, halo = i % 2 == 0 }; Shot($"f{i}", Character.MOOD_NAMES[i], mix, -0.2, 0.3, false);
         }
+        Debug.Log("[studio] sheet done");
+    }
+
+    // Still pictures of the blocky one: every mood, then every pose. -out folder
+    public static void SheetSmall()
+    {
+        Check();
+        var a = Environment.GetCommandLineArgs(); string to = a[Array.IndexOf(a, "-out") + 1];
+        var pen = new Pen(); var rt = new RenderTexture(960, 960, 24, RenderTextureFormat.ARGB32) { antiAliasing = 8 }; var flat = new RenderTexture(960, 960, 0, RenderTextureFormat.ARGB32);
+        var tex = new Texture2D(960, 960, TextureFormat.RGBA32, false); var rgb = new Color(1, 43 / 255f, 64 / 255f);
+        void Shot(string name, string mood, string pose, double yaw, double open, bool arms)
+        {
+            var b = new Blocky(); var hands = new Hands();
+            if (arms) foreach (int d in new[] { -1, 1 }) { var h = d < 0 ? hands.right : hands.left; h.up = 1; h.pts = Fake(d); }
+            for (int i = 0; i < 60; i++) { if (i == 30 && pose != null) b.Play(pose); b.Update(1 / 30.0, new Face { open = open }, mood, yaw, yaw * 0.3, -yaw * 0.2, 0, hands, true, false); b.Draw(pen, rgb); pen.Begin(960, 960); }
+            Blocky.Room(pen, 960, 960, rgb, 2, yaw); pen.SetTransform(1.42, 480, 480 - 86 * 1.42); b.Draw(pen, rgb);
+            pen.End(rt, Color.clear); Graphics.Blit(rt, flat);
+            RenderTexture.active = flat; tex.ReadPixels(new Rect(0, 0, 960, 960), 0, 0); RenderTexture.active = null;
+            File.WriteAllBytes($"{to}/{name}.png", tex.EncodeToPNG());
+        }
+        for (int i = 0; i < 8; i++) { Shot($"s{i}", Character.MOOD_NAMES[i], null, i % 2 == 0 ? 0.25 : -0.4, i % 3 * 0.35, i == 0); Shot($"s{8 + i}", "calm", Blocky.POSES[i].name, 0, 0.1, false); }
         Debug.Log("[studio] sheet done");
     }
 
