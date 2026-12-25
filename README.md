@@ -61,7 +61,50 @@ A big smile, a shocked face or an angry face changes the mood and plays its pose
 
 **Make your own effect in Unity:** copy a prefab in `unity/Assets/Studio/Resources/Effects`, change its Particle System, and name it key, space, name (`. leaves`). A capital letter means Shift. It gets a key and a button by itself. Order in Layer below 0 draws it behind the character. Then build again. These effects also work on the other characters.
 
-Shapes, poses and moods are in `Blocky.cs`. Mask, goggles, hood, horns and halo are for the characters below only.
+Shapes, poses and moods are in `Blocky.cs`. Mask and goggles are for the characters below only.
+
+### Hood, horns, halo and headset
+
+| Key | Switch |
+|---|---|
+| H | Hood up or down |
+| N | Horns on or off |
+| O | Broken halo on or off |
+| M | Headset on or off |
+
+They mix freely, work while recording, and are remembered next time. The gas-mask characters below keep their own.
+
+### Draw, read, watch, code, think, and the door (hold Ctrl)
+
+| Key | What he does, until you press it again |
+|---|---|
+| Ctrl D | Draws on an easel: himself, a rocket, a cat |
+| Ctrl R | Reads a book. Works at the desk too |
+| Ctrl W | Watches a film with popcorn. With a big picture up, he looks at it |
+| Ctrl C | Codes on a laptop at the desk. The code shows beside him |
+| Ctrl T | Overthinks: thoughts pile up around his head until they pop |
+| Ctrl G | Gloomy: a small rain cloud over him |
+| Ctrl P | Goes to a door at the edge, opens it and peeks out |
+| Ctrl H | Hides behind the closed door |
+
+From Hide, Ctrl P opens the door. Press the key that is on once more and he comes back.
+The door is on the side where he stands: right, or left after Shift + Left arrow.
+While he is busy, his face still follows you, and your own hands win when the camera sees them.
+At the door one hand holds the door; the other one is yours.
+The drawings are in `Things.cs`. Code, thoughts and the cloud are in `Mind.cs`; change `PROGRAMS` and `THOUGHTS` there for your own words.
+
+### Music, mood swings and the social battery (hold Ctrl)
+
+These go together with anything above.
+
+| Key | Switch |
+|---|---|
+| Ctrl L | Listens to music: headset, nodding, notes. It plays no song; add yours when you edit |
+| Ctrl S | Mood swings: a new mood every 2 to 5 seconds. Keys 1 to 8 stop it |
+| Ctrl B | Social battery. Talking drains it. When it is empty his hood goes up until it is half full |
+
+The battery fills fast while he hides (Ctrl H), and slowly while he draws, reads, codes or has music on.
+Set how long it lasts in the panel: 15 seconds to 10 minutes of talking.
 
 ### Wide or tall
 

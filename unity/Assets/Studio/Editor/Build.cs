@@ -117,6 +117,16 @@ public static class Build
         Assert(Blocky.Kind(peace) == "peace", "peace");
         var keys = "ctgfmvhnoqwer12345678" + string.Concat(Studio.PRESENT.Select(p => p.key)) + string.Concat(Cards.KEYS.Select(p => p.key)) + string.Concat(Sounds.KEYS.Select(p => p.key)) + string.Concat(Blocky.POSES.Select(p => p.key)) + string.Concat(Resources.LoadAll<ParticleSystem>("Effects").Select(p => p.name[0]));
         Assert(keys.Distinct().Count() == keys.Length, "one job per key: " + keys);
+        var walker = new Blocky(); // there and back: every stop is reached, and the door is gone in the end
+        foreach (var (place, side) in new[] { (Blocky.Spot.Peek, 1), (Blocky.Spot.Hide, 1), (Blocky.Spot.Peek, -1), (Blocky.Spot.Stage, -1) })
+        {
+            walker.Place = place; for (int i = 0; i < 120; i++) walker.Travel(1 / 30.0, side);
+            if (!walker.Settled || walker.DoorSide != side || place == Blocky.Spot.Stage && walker.Door > 0 || walker.Seen == (place == Blocky.Spot.Hide)) throw new Exception("Check failed: door " + place + " " + side);
+        }
+        var shy = new Blocky { Social = true, Lasts = 25 }; var quiet = new Hands(); // drained by talking, full again after hiding
+        void Live(double open, double sec) { for (int i = 0; i < sec * 30; i++) shy.Update(1 / 30.0, new Face { open = open }, "calm", 0, 0, 0, 0, quiet, true, false); }
+        Live(0.5, 26); bool empty = shy.Drained && shy.Energy < 0.03; shy.Place = Blocky.Spot.Hide; Live(0, 3); bool still = shy.Drained; Live(0, 6);
+        if (!empty || !still || shy.Drained || shy.Energy < 0.99) throw new Exception($"Check failed: battery {empty} {still} {shy.Energy}");
         Debug.Log("[studio] checks ok");
     }
 
@@ -161,13 +171,13 @@ public static class Build
         var a = Environment.GetCommandLineArgs(); string to = a[Array.IndexOf(a, "-out") + 1];
         var pen = new Pen(); var rt = new RenderTexture(960, 960, 24, RenderTextureFormat.ARGB32) { antiAliasing = 8 }; var flat = new RenderTexture(960, 960, 0, RenderTextureFormat.ARGB32);
         var tex = new Texture2D(960, 960, TextureFormat.RGBA32, false); var rgb = new Color(1, 43 / 255f, 64 / 255f);
-        Face say = null; Texture2D held = null; bool desk = false, typing = false;
+        Face say = null; Texture2D held = null; bool desk = false, typing = false, hood = false, horns = false, halo = false, headset = false; bool music = false; double energy = -1; int frames = 60; string doing = null; double look = 0;
         void Shot(string name, string mood, string pose, double yaw, double open, bool arms)
         {
-            var b = new Blocky { Held = held, Desk = desk, Typing = typing }; var hands = new Hands();
+            var b = new Blocky { Held = held, Desk = desk, Typing = typing, HoodUp = hood, Horned = horns, Haloed = halo, Headset = headset, Doing = doing, LookX = look, Music = music, Social = energy >= 0, Energy = Math.Max(energy, 0) }; var hands = new Hands();
             if (arms) foreach (int d in new[] { -1, 1 }) { var h = d < 0 ? hands.right : hands.left; h.up = 1; h.pts = Fake(d); }
-            for (int i = 0; i < 60; i++) { if (i == 30 && pose != null) b.Play(pose); b.Update(1 / 30.0, say ?? new Face { open = open }, mood, yaw, yaw * 0.3, -yaw * 0.2, 0, hands, true, false); b.Draw(pen, rgb); pen.Begin(960, 960); }
-            Blocky.Room(pen, 960, 960, rgb, 2, yaw); pen.SetTransform(1.42, 480, 480 - 86 * 1.42); b.Draw(pen, rgb);
+            for (int i = 0; i < (doing == "draw" ? 190 : frames); i++) { if (i == 30 && pose != null) b.Play(pose); b.Update(1 / 30.0, say ?? new Face { open = open }, mood, yaw, yaw * 0.3, -yaw * 0.2, 0, hands, true, false); b.Draw(pen, rgb); pen.Begin(960, 960); }
+            Blocky.Room(pen, 960, 960, rgb, 2, yaw); double z = halo ? 1.36 : 1.42; pen.SetTransform(z, 480 + b.Shift * z, 480 - (halo ? 61 : 86) * z); b.Draw(pen, rgb); b.DrawBattery(pen, rgb);
             pen.End(rt, Color.clear); Graphics.Blit(rt, flat);
             RenderTexture.active = flat; tex.ReadPixels(new Rect(0, 0, 960, 960), 0, 0); RenderTexture.active = null;
             File.WriteAllBytes($"{to}/{name}.png", tex.EncodeToPNG());
@@ -178,6 +188,20 @@ public static class Build
         Shot("held_plain", "joy", null, 0, 0.2, true); Shot("held_point", "calm", "point left", 0, 0.1, false); held = null;
         desk = true; Shot("desk_plain", "calm", null, 0, 0.2, false); Shot("desk_live", "joy", null, 0, 0.2, true); Shot("desk_coffee", "calm", "coffee", 0, 0, false); Shot("desk_wave", "calm", "wave", 0, 0, false); Shot("desk_bow", "calm", "bow", 0, 0, false);
         typing = true; Shot("desk_typing", "calm", null, 0, 0, false); desk = typing = false;
+        horns = true; Shot("gear_0", "calm", null, 0, 0, false); Shot("gear_1", "rage", null, 0.4, 0.5, true); horns = false;
+        halo = true; Shot("gear_2", "calm", null, 0, 0, false); Shot("gear_3", "joy", null, -0.4, 0.5, true); halo = false;
+        hood = true; Shot("gear_4", "calm", null, 0, 0, false); Shot("gear_5", "smug", null, 0.45, 0.6, true); Shot("gear_6", "shock", null, -0.6, 0.6, false);
+        int gi = 7; foreach (var n in new[] { "facepalm", "nap", "bow", "cool" }) Shot($"gear_{gi++}", "calm", n, 0, 0, false);
+        horns = halo = true; Shot("gear_11", "void", null, 0, 0, false);
+        hood = horns = halo = false; headset = true; Shot("do_0", "calm", null, 0, 0, false); Shot("do_1", "joy", null, 0.45, 0.6, true); hood = horns = true; Shot("do_2", "smug", null, -0.4, 0.3, false); hood = horns = false;
+        doing = "draw"; Shot("do_3", "calm", null, 0, 0, false); headset = false; Shot("do_4", "calm", "thumbs", 0, 0.3, false);
+        doing = "read"; Shot("do_5", "calm", null, 0, 0, false); Shot("do_6", "calm", "shock", 0, 0.3, false); desk = true; Shot("do_7", "calm", null, 0, 0.3, false); desk = false;
+        doing = "watch"; Shot("do_8", "calm", null, 0, 0, false); look = 1; Shot("do_9", "shock", null, 0, 0.3, false); look = 0;
+        doing = "code"; desk = typing = true; frames = 170; Shot("do_10", "calm", null, 0, 0, false); music = true; Shot("do_11", "joy", null, 0, 0.3, false); desk = typing = false;
+        doing = null; frames = 60; Shot("do_12", "calm", null, 0, 0, false); music = false;
+        doing = "overthink"; frames = 190; Shot("do_13", "calm", null, 0, 0, false); frames = 245; Shot("do_14", "calm", null, 0, 0, false);
+        doing = "gloomy"; frames = 60; Shot("do_15", "calm", null, 0, 0, false); hood = true; Shot("do_16", "sad", null, 0, 0.3, false); hood = false; doing = null;
+        energy = 0.7; Shot("do_17", "calm", null, 0, 0.3, false); hood = true; energy = 0; Shot("do_18", "calm", null, 0, 0, false); hood = false; energy = -1;
         foreach (var (letter, x) in Voice.SHAPES) { say = new Face { open = x.open, round = x.round, wide = x.wide, teeth = x.teeth, tongue = x.tongue }; Shot("mouth_" + letter, "calm", null, 0, 0, false); }
         Debug.Log("[studio] sheet done");
     }
