@@ -19,7 +19,7 @@ public class Studio : MonoBehaviour
         public bool hands = true, signs = true, auto = false, mirror = true;
         public float amount = 1, zoom = 1, strength = 1.2f, delay = 80;
         public string accent = "ff2b40", plain = "3a4a63", camera = "", mic = "", background = "room";
-        public bool foreign, tall, small = true, react = true, moves = true; public bool big; // big: blocky as a close-up // small: the blocky character
+        public bool foreign, tall, small = true, react = true, moves = true; // small: the blocky character
         public Gear worn = new();
         public string name = "Your name", line = "What this video is about", says = "Hello there!\nType your own words in the panel.";
         public bool gestures = true; public int lively = 1; // 0 calm, 1 normal, 2 lively
@@ -162,11 +162,11 @@ public class Studio : MonoBehaviour
         foreach (var (sign, _) in hands.NewSigns(Now)) if (set.signs) { Say("sign " + sign); particles.Fire(SMALL_SIGNS[sign]); }
         if (set.amount > 0 && MOOD_PARTICLES.TryGetValue(mood, out var fx)) particles.Keep(fx);
         effects.Update(dt, "shock", 0, default); // only the one-shot effects; the soft mood ones do not suit flat art
-        blocky.Big = set.big;
         blocky.Update(dt, face, mood, Clamp(py * 1.1, -0.6, 0.6), Clamp(px, -0.45, 0.45), Clamp(-pz, -0.5, 0.5), Clamp(pside * 12, -2, 2), hands, seen, set.moves);
         if (blocky.Tap && set.noises) Play("key", 0.3f);
-        double punch = effects.Pulse("punch", 0.45), zoom = set.zoom * (set.big ? 1 + (blocky.Zoom - 1) * 0.4 : blocky.Zoom), scale = Math.Min(H / (set.big ? 550 : 675.0), W / 520.0) * zoom * (1 + 0.22 * punch * punch), jolt = punch * 16 + effects.Pulse("burst", 0.4) * 9;
-        double cx = W / 2.0 + off + (UnityEngine.Random.value - 0.5) * jolt * scale, cy = H / 2.0 + lower - (set.big ? Mapping.Mix(43, 16, Clamp((zoom - 1) / 0.45)) : Mapping.Mix(86, 6, Clamp((zoom - 1) / 0.45))) * scale + (UnityEngine.Random.value - 0.5) * jolt * scale; // closer: look at the head
+        room = Ease(room, blocky.Desk || blocky.Held != null || cards.Big != null ? 520 : 480, dt, 0.15); // tall video: closer, unless something wide is in the picture
+        double punch = effects.Pulse("punch", 0.45), zoom = set.zoom * blocky.Zoom, scale = Math.Min(H / 675.0, W / room) * zoom * (1 + 0.22 * punch * punch), jolt = punch * 16 + effects.Pulse("burst", 0.4) * 9;
+        double cx = W / 2.0 + off + (UnityEngine.Random.value - 0.5) * jolt * scale, cy = H / 2.0 + lower - Mapping.Mix(86, 6, Clamp((zoom - 1) / 0.45)) * scale + (UnityEngine.Random.value - 0.5) * jolt * scale; // closer: look at the head
         Color rgb = Hex(set.accent);
         pen.Begin(W, H);
         if (set.background == "room") Blocky.Room(pen, W, H, rgb, t, py);
@@ -184,7 +184,7 @@ public class Studio : MonoBehaviour
     // ---------- presenter: where he stands, counting, pictures ----------
     public static readonly (char key, string name)[] PRESENT = { ('V', "hold up"), ('O', "show big"), ('X', "next"), ('C', "count") };
     int stand, counted, showing; // stand -1 left, 1 right; showing 1 = held, 2 = big
-    double lower, standAt, countedAt = -1e9, aimedAt = -1e9;
+    double lower, room = 480, standAt, countedAt = -1e9, aimedAt = -1e9;
     bool steppedAside;
     Texture2D picture;
     string pictureFile = "", asked = ""; // shown; last one tried (it may be broken)
@@ -198,8 +198,8 @@ public class Studio : MonoBehaviour
     {
         double was = standAt; standAt = Ease(standAt, stand, dt, 0.17);
         blocky.Walk = dt > 0 ? Clamp((standAt - was) / dt * 0.6, -1, 1) : 0; blocky.Side = standAt;
-        lower = Ease(lower, set.tall && cards.Big != null ? 150 : 0, dt, 0.15);
-        return standAt * W * (!set.tall ? set.small && set.big ? 0.31 : 0.27 : blocky.Held != null ? 0.05 : 0.15);
+        lower = Ease(lower, set.tall && cards.Big != null ? 180 : 0, dt, 0.15);
+        return standAt * W * (!set.tall ? 0.27 : blocky.Held != null ? 0.05 : 0.15);
     }
 
     void Stand(int to) { steppedAside = false; if (to == stand) return; stand = to; if (set.noises) Play("whoosh"); Say("stand " + to); }
@@ -370,9 +370,8 @@ public class Studio : MonoBehaviour
 
     void Dress(int i) // a whole look; the horns and halo stay as they are
     {
-        if (i == 8 && set.small) set.big = !set.big; // F9 again: small or close-up
         set.small = i == 8;
-        if (set.small) { set.auto = true; Puff(); Say("look Blocky" + (set.big ? " close-up" : "")); Keep(); return; }
+        if (set.small) { set.auto = true; Puff(); Say("look Blocky"); Keep(); return; }
         var l = Character.Looks[i]; var w = set.worn;
         w.look = w.outfit = w.maskOf = i; w.mask = l.mask > 0; w.hood = l.hood > 0; w.goggles = l.goggles;
         Puff(); Say("look " + l.name); Keep();
@@ -681,7 +680,7 @@ public class Studio : MonoBehaviour
         int m = Array.IndexOf(Character.MOOD_NAMES, mood), pick = GUILayout.SelectionGrid(m, Character.MOOD_NAMES.Select((x, i) => $"{Cap(x)}  {i + 1}").ToArray(), 2);
         if (pick != m) Key((char)('1' + pick));
         var worn = set.worn; var names = Character.Looks.Take(8).Select(l => l.name).ToArray();
-        int body = set.small ? set.big ? 1 : 0 : -1, pickBody = GUILayout.SelectionGrid(body, new[] { "Blocky  F9", "Close-up  F9 again" }, 2, GUILayout.Width(272)); if (pickBody != body) { set.big = pickBody == 1; set.small = false; Dress(8); }
+        if (GUILayout.Toggle(set.small, "Blocky you  F9", "Button") && !set.small) Dress(8);
         if (set.small)
         {
             GUILayout.Label("Faces (hold Shift)");
@@ -813,8 +812,7 @@ public class Studio : MonoBehaviour
         if (clip == null) return;
         if (Arg("-zoom") is { } z) set.zoom = float.Parse(z, CultureInfo.InvariantCulture);
         if (Arg("-bg") is { } b) set.background = b;
-        if (Arg("-look") is { } o) { int i = int.Parse(o) - 1; set.small = i >= 8; set.big = i == 9; // 9 = blocky, 10 = close-up
-             set.auto = set.small; i = Math.Min(i, 7); set.worn.look = set.worn.outfit = set.worn.maskOf = i; var l = Character.Looks[i]; set.worn.mask = l.mask > 0; set.worn.hood = l.hood > 0; set.worn.goggles = l.goggles; }
+        if (Arg("-look") is { } o) { int i = int.Parse(o) - 1; set.small = i == 8; set.auto = set.small; i = Math.Min(i, 7); set.worn.look = set.worn.outfit = set.worn.maskOf = i; var l = Character.Looks[i]; set.worn.mask = l.mask > 0; set.worn.hood = l.hood > 0; set.worn.goggles = l.goggles; }
         set.name = Arg("-name") ?? set.name; set.line = Arg("-line") ?? set.line; set.says = Arg("-says")?.Replace('|', '\n') ?? set.says; set.hear = a.Contains("-hear");
         set.foreign = a.Contains("-foreign"); if (Arg("-lively") is { } lv) set.lively = int.Parse(lv);
         set.tall = a.Contains("-tall");

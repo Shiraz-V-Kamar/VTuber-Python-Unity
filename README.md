@@ -48,10 +48,12 @@ A big smile, a shocked face or an angry face changes the mood and plays its pose
 
 Shapes, poses and moods are in `Blocky.cs`. Mask, goggles, hood, horns and halo are for the characters below only.
 
-### Close-up
+### Wide or tall
 
-Press **F9** again to switch between the small blocky character and his close-up: chest up, wide shoulders, small eyes. Press it once more to go back.
-Everything works in both: face, hands, poses, props, pictures and talking.
+He works in both: **16:9** for YouTube, **9:16** for Shorts, Reels and TikTok. Pick the shape in the panel before you record.
+In tall he comes closer to the camera and pop-ups move to the middle. A big picture sits above his head.
+
+A chest-up close-up version of him lives on the git branch `close-up`.
 
 ### Props and more gestures (hold Ctrl)
 

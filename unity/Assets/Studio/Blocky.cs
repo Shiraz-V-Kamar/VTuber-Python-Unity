@@ -109,10 +109,6 @@ public class Blocky
     double yaw, pitch, roll, smile, brow, up, cock, gx, gy, lean, hop, open, round, wide, teeth, tongue, blinkL, blinkR, blush, pale, quiet;
     string eye, mouth;
     public double Zoom = 1;
-    public bool Big; // close-up: chest up, wide shoulders, simpler hair, smaller eyes. Same springs and poses
-    // Poses are made for the small body; the big one has wider shoulders and a longer neck.
-    V Reach(double x, double y) => Big ? (Math.Sign(x) * Math.Min(Math.Abs(x) + Math.Max(0, Math.Abs(x) - 60) * 0.45, Math.Abs(Side) > 0.4 ? 178 : 999), // aside: arms stay in the picture and clear of the big one
-         y + Clamp((y - 130) / 50) * 42) : (x, y);
     public bool Desk, Typing, Tap; // stay on until switched off; Tap: a key went down in this picture
     double desk, bow; int taps;
     public double Walk, Side; // steps to the side: speed; where he stands, -1..1 (he turns to the middle a bit)
@@ -168,8 +164,8 @@ public class Blocky
 
         foreach (var (d, h, own, track, id) in new[] { (-1, left, p.L, hands.right, "L"), (1, right, p.R, hands.left, "R") })
         {
-            var to = Held == null ? own : own != null && (p.L == null || p.R == null) ? own : A(d * (boardW * (Big ? 0.55 : 0.5) + 14), Big ? 226 : 236, "fist", -d * 0.25, true); bool onBoard = to != null && to != own; // both hands on the picture; a pose may borrow one
-            Arm rest = !Desk ? A(d * (Big ? 146 : 118), Big ? 400 : 236, "fist") : typing ? A(d * 47, 196 - 15 * at * Math.Max(0, Math.Sin(beat) * d), "fist", d * -0.25, true) : A(d * 104, 198, "fist", d * -0.2, true);
+            var to = Held == null ? own : own != null && (p.L == null || p.R == null) ? own : A(d * (boardW / 2 + 14), 236, "fist", -d * 0.25, true); // both hands on the picture; a pose may borrow one
+            Arm rest = !Desk ? A(d * 118, 236, "fist") : typing ? A(d * 47, 196 - 15 * at * Math.Max(0, Math.Sin(beat) * d), "fist", d * -0.25, true) : A(d * 104, 198, "fist", d * -0.2, true);
             bool live = to == null && !(typing && track.up < 0.9) && track.up > 0.4 && track.pts != null;
             Arm goal = to ?? (p.L == null && p.R == null && (d < 0 ? TalkL : TalkR) ? A(d * (146 + Loud * 14), 176 - Loud * 44, "open", d * (0.75 - Loud * 0.25), true) : rest); double flip = goal.flip;
             if (live)
@@ -185,8 +181,7 @@ public class Blocky
             h.front = goal.front; h.size = Spring(id + "z", goal.size);
             double sk = live ? 900 : 290, sc = live ? 44 : 22;
             double turn = goal.angle + (d < 0 ? mv.la : mv.ra), was = springs.TryGetValue(id + "a", out var sa) ? sa.x : turn;
-            V hand = (goal.x + (d < 0 ? mv.lx : mv.rx), goal.y + (d < 0 ? mv.ly : mv.ry)); if (!onBoard) hand = Reach(hand.x, hand.y);
-            h.x = Spring(id + "x", hand.x, sk, sc); h.y = Spring(id + "y", hand.y, sk, sc);
+            h.x = Spring(id + "x", goal.x + (d < 0 ? mv.lx : mv.rx), sk, sc); h.y = Spring(id + "y", goal.y + (d < 0 ? mv.ly : mv.ry), sk, sc);
             h.a = Spring(id + "a", was + Math.IEEERemainder(turn - was, Math.PI * 2), sk, sc); // the short way round
         }
     }
@@ -229,7 +224,7 @@ public class Blocky
         Color accentD = Dim(rgb, 0.7), tip = Dim(rgb, 0.54), tipBack = Dim(rgb, 0.27);
 
         pen.Save();
-        if (!Big) pen.Ellipse((0, 372), 150 - hop * 0.8, 18); if (!Big) pen.Fill(new Color(0.08f, 0, 0.04f, 0.4f));
+        pen.Ellipse((0, 372), 150 - hop * 0.8, 18); pen.Fill(new Color(0.08f, 0, 0.04f, 0.4f));
         pen.Translate(0, -hop);
         V B(double x, double y) { double k = Clamp((330 - y) / 230, 0, 1.2); return (x * (1 + (1 - sq) * 0.6) + lean * 46 * k, y + (y < 330 ? (330 - y) * (1 - sq) : 0)); }
         IEnumerable<V> Bs(V[] p, double d = 1) => p.Select(q => B(q.x * d, q.y));
@@ -252,8 +247,6 @@ public class Blocky
         void HairFill(V[] p, Brush a, Brush b, double from, double r) { double y0 = p.Min(q => q.y), y1 = p.Max(q => q.y); Fill(p, pen.Fade(Mix(y0, y1, from), y1, a, b), r); }
 
         // ===== behind the body =====
-        if (Big) BigBody(B, Bs, sc, sq, rgb, Dim(rgb, 0.36));
-        else {
         Fill(Bs(HOOD), JK_D, 12); Fill(Bs(LINING), accentD, 10);
         foreach (int d in new[] { -1, 1 })
         {
@@ -281,26 +274,22 @@ public class Blocky
             Fill(new V[] { (e.x - 7, e.y - 4), (e.x + 7, e.y - 4), (e.x + 7, e.y + 14), (e.x - 7, e.y + 14) }, WHITE, 3);
         }
 
-        }
-
         // ===== head =====
-        HairFill(Hair(Big ? HAIR_BACK_B : HAIR_BACK, -34, 1), HAIR, tipBack, 0, Big ? 30 : 22);
+        HairFill(Hair(HAIR_BACK, -34, 1), HAIR, tipBack, 0, 22);
         foreach (int d in new[] { -1, 1 })
         {
-            double ex = Big ? 9 : 0; Fill(EAR.Select(q => H((q.x - ex) * d, q.y, -6)), d > 0 ? SKIN_D : SKIN, 7);
-            Fill(EAR_IN.Select(q => H((q.x - ex) * d, q.y, -4)), d > 0 ? "#7c4230" : SKIN_D, 4);
+            Fill(EAR.Select(q => H(q.x * d, q.y, -6)), d > 0 ? SKIN_D : SKIN, 7);
+            Fill(EAR_IN.Select(q => H(q.x * d, q.y, -4)), d > 0 ? "#7c4230" : SKIN_D, 4);
         }
         double jd = open * 12;
-        if (Big) Fill(Fs(Pts(-90, -100, 90, -100, 97, 6, 82, 88 + jd * 0.6, 40, 122 + jd, -40, 122 + jd, -82, 88 + jd * 0.6, -97, 6)), SKIN, 14);
-        else Fill(Fs(Pts(-100, -92, 100, -92, 106, 6, 88, 80 + jd * 0.6, 42, 106 + jd, -42, 106 + jd, -88, 80 + jd * 0.6, -106, 6)), SKIN, 12);
+        Fill(Fs(Pts(-100, -92, 100, -92, 106, 6, 88, 80 + jd * 0.6, 42, 106 + jd, -42, 106 + jd, -88, 80 + jd * 0.6, -106, 6)), SKIN, 12);
         pen.Save(); pen.Clip();
         Fill(Fs(FACE_SHADE), SKIN_D, 4); Fill(Fs(HAIR_SHADE), new Color(110 / 255f, 40 / 255f, 44 / 255f, 0.45f), 5);
         pen.Restore();
-        if (Big) Fill(Fs(Pts(-99, 0, -90, 24, -78, 50, -52, 58, -28, 46, 0, 50, 28, 46, 52, 58, 78, 50, 90, 24, 99, 0, 94, 88 + jd * 0.6, 58, 132 + jd, 18, 146 + jd, -18, 146 + jd, -58, 132 + jd, -94, 88 + jd * 0.6), 2), BEARD, 9);
-        else Fill(Fs(Pts(-108, -4, -98, 14, -88, 38, -64, 47, -34, 38, -12, 33, 0, 38, 12, 33, 34, 38, 64, 47, 88, 38, 98, 14, 108, -4, 100, 82 + jd * 0.6, 62, 120 + jd, 18, 132 + jd, -18, 132 + jd, -62, 120 + jd, -100, 82 + jd * 0.6), 2), BEARD, 8);
+        Fill(Fs(Pts(-108, -4, -98, 14, -88, 38, -64, 47, -34, 38, -12, 33, 0, 38, 12, 33, 34, 38, 64, 47, 88, 38, 98, 14, 108, -4, 100, 82 + jd * 0.6, 62, 120 + jd, 18, 132 + jd, -18, 132 + jd, -62, 120 + jd, -100, 82 + jd * 0.6), 2), BEARD, 8);
         pen.Save(); pen.Clip();
         Fill(Fs(BEARD_SHADE, 2), "#1a0f19", 4);
-        if (!Big) foreach (var q in BEARD_BITS) Fill(new[] { F(q.x, q.y, 3), F(q.x + 15, q.y + 3, 3), F(q.x + 7, q.y + 17, 3) }, "#442c3a", 3);
+        foreach (var q in BEARD_BITS) Fill(new[] { F(q.x, q.y, 3), F(q.x + 15, q.y + 3, 3), F(q.x + 7, q.y + 17, 3) }, "#442c3a", 3);
         pen.Restore();
         foreach (int d in new[] { -1, 1 }) Fill(Fs(CHEEK, 3, d), new Color(0.91f, 0.27f, 0.35f, (float)(0.35 + 0.45 * Math.Max(0, smile))), 4);
         if (pale > 0.02) { pen.Save(); Path(Fs(Pts(-100, -92, 100, -92, 106, 6, 98, 44, -98, 44, -106, 6)).ToArray(), 12); pen.Clip(); double p0 = F(0, -80).y, p1 = F(0, 46).y; pen.Rect(-400, p0 - 60, 800, p1 - p0 + 120); pen.Fill(pen.Fade(p0, p1, new Color(0.32f, 0.42f, 0.85f, (float)(0.75 * pale)), new Color(0.45f, 0.55f, 0.9f, (float)(0.12 * pale)))); pen.Restore(); }
@@ -310,29 +299,18 @@ public class Blocky
             for (int i = 0; i < 3; i++) Fill(Fs(Pts(56 + i * 14, 40, 61 + i * 14, 40, 56 + i * 14, 53, 51 + i * 14, 53), 7), new Color(1, 0.85f, 0.88f, (float)(d > 0 ? blush : 0)), 1);
             for (int i = 0; i < 3; i++) Fill(Fs(Pts(-(84 - i * 14), 40, -(79 - i * 14), 40, -(84 - i * 14), 53, -(89 - i * 14), 53), 7), new Color(1, 0.85f, 0.88f, (float)(d < 0 ? blush : 0)), 1);
         }
-        Fill(Fs(Big ? NOSE_B : NOSE, 20), SKIN_D, 4);
-        if (Big) // the same mouth, glasses and brows, a little smaller
-        {
-            Mouth((x, y, z) => F(x * 0.9, 78 + (y - 62) * 0.9, z));
-            foreach (int d in new[] { -1, 1 }) Lens(d, (x, y, z) => F(d * 43 + (x - d * 48) * 0.84, y * 0.84, z), H, rgb);
-            Fill(Fs(Pts(-14, -9, 14, -9, 13, -3, -13, -3), 17), LENS, 2);
-        }
-        else
-        {
-            Mouth(F);
-            foreach (int d in new[] { -1, 1 }) Lens(d, F, H, rgb);
-            Fill(Fs(BRIDGE, 17), LENS, 3);
-        }
+        Fill(Fs(NOSE, 20), SKIN_D, 4);
+        Mouth(F);
+        foreach (int d in new[] { -1, 1 }) Lens(d, F, H, rgb);
+        Fill(Fs(BRIDGE, 17), LENS, 3);
 
         // hair in front: two big sweeps from the parting
-        HairFill(Hair(Big ? HAIR_R_B : HAIR_R, 34, 0.8), "#150d18", tip, 0.55, Big ? 20 : 10);
-        HairFill(Hair(Big ? HAIR_L_B : HAIR_L, 40, 0.8), HAIR, tip, 0.55, Big ? 20 : 10);
-        if (Big) { Fill(Hair(SHINE_B, 42, 0.8), HAIR2, 12); Fill(Hair(Pts(58, -138, 92, -124, 112, -84, 84, -106), 36, 0.8), "#2a1a28", 10); }
-        else foreach (var s in SHINE) Fill(Hair(s, 42, 0.8), HAIR2, 4);
+        HairFill(Hair(HAIR_R, 34, 0.8), "#150d18", tip, 0.55, 10);
+        HairFill(Hair(HAIR_L, 40, 0.8), HAIR, tip, 0.55, 10);
+        foreach (var s in SHINE) Fill(Hair(s, 42, 0.8), HAIR2, 4);
         foreach (int d in new[] { -1, 1 }) // two loose tufts
         {
-            double ty = Big ? -14 : 0;
-            double w = d < 0 ? 15 : 14; V a = H(d < 0 ? 6 : 20, -158 + ty, 20), e = d < 0 ? H(-34, -230 - ty * 0.4, 10, 0.55, sf) : H(66, -234 - ty * 0.4, 10, 0.5, sf), m = ((a.x + e.x) / 2 + d * 13, (a.y + e.y) / 2 + 6);
+            double w = d < 0 ? 15 : 14; V a = H(d < 0 ? 6 : 20, -158, 20), e = d < 0 ? H(-34, -230, 10, 0.55, sf) : H(66, -234, 10, 0.5, sf), m = ((a.x + e.x) / 2 + d * 13, (a.y + e.y) / 2 + 6);
             Fill(new V[] { (a.x - w, a.y), (m.x - w * 0.75, m.y), e, (m.x + w * 0.75, m.y + 5), (a.x + w, a.y + 4) }, HAIR, 5);
         }
         if (desk > 0.01) Table(t, rgb);
@@ -340,10 +318,10 @@ public class Blocky
         if (card)
         {
             foreach (var (h, d) in new[] { (left, -1), (right, 1) }) if (h.front) DrawArm(h, d, sq, B, true, false);
-            V at = B(0, Big ? 222 : 230); double w = boardW / 2 * (Big ? 1.1 : 1), z = boardH / 2 * (Big ? 1.1 : 1);
+            V at = B(0, 230); double w = boardW / 2, z = boardH / 2;
             pen.Save(); pen.Translate(at.x + lean * 14, at.y + (1 - hold) * 70); pen.Rotate(roll * 0.25 + Math.Sin(t * 1.7) * 0.012); pen.Scale(hold, hold);
             Fill(Pts(-w - 5, -z - 1, w + 17, -z - 1, w + 17, z + 19, -w - 5, z + 19), new Color(0.1f, 0, 0.04f, 0.4f), 7); Fill(Pts(-w - 11, -z - 11, w + 11, -z - 11, w + 11, z + 11, -w - 11, z + 11), WHITE, 8);
-            pen.Image(board, -w, -z, w * 2, z * 2);
+            pen.Image(board, -w, -z, boardW, boardH);
             pen.Restore();
         }
         foreach (var (h, d) in new[] { (left, -1), (right, 1) }) if (h.front) DrawArm(h, d, sq, B, !card, true);
@@ -351,29 +329,10 @@ public class Blocky
         pen.Restore();
     }
 
-    void BigBody(Func<double, double, V> B, Func<V[], double, IEnumerable<V>> Bs, V sc, double sq, Color rgb, Color lining)
-    {
-        Fill(Bs(HOOD_B, 1), JK_D, 26); Fill(Bs(LINING_B, 1), lining, 20);
-        Fill(Bs(Pts(-40, 96, 40, 96, 46, 190, -46, 190), 1), SKIN_D, 6);
-        foreach (var (h, d) in new[] { (left, -1), (right, 1) }) if (!h.front) DrawArm(h, d, sq, B);
-        Fill(Bs(Pts(-60, 158, -36, 168, 0, 176, 36, 168, 60, 158, 60, 700, -60, 700), 1), "#15131b", 10);
-        foreach (int d in new[] { -1, 1 })
-        {
-            Fill(Bs(JACKET_B, d), d > 0 ? JK_D : JK, 16);
-            Fill(Bs(Pts(36, 190, 54, 190, 46, 700, 28, 700), d), JK2, 3);
-            Fill(Bs(Pts(76, 262, 134, 258, 134, 306, 105, 322, 76, 308), d), d > 0 ? "#343345" : JK2, 6); Fill(Bs(Pts(100, 300, 110, 300, 110, 310, 100, 310), d), WHITE, 4);
-            Fill(Bs(COLLAR_B, d), d > 0 ? "#3a394c" : "#4b4a61", 9);
-            V a = B(d * 20, 182), e = (B(d * 21, 262).x + sc.x * 1.1, B(0, d > 0 ? 272 : 258).y + sc.y * 0.7); // cords
-            Fill(new V[] { (a.x - 5, a.y), (a.x + 5, a.y), (e.x + 5, e.y), (e.x - 5, e.y) }, rgb, 2);
-            Fill(new V[] { (e.x - 8, e.y - 4), (e.x + 8, e.y - 4), (e.x + 8, e.y + 18), (e.x - 8, e.y + 18) }, WHITE, 3);
-        }
-        foreach (double y in new[] { 226.0, 274, 322 }) Fill(new[] { B(36, y), B(46, y), B(46, y + 10), B(36, y + 10) }, WHITE, 4);
-    }
-
     // Desk with keyboard and cup. It slides up from below and stands still when he hops.
     void Table(double t, Color rgb)
     {
-        pen.Save(); pen.Translate(0, hop + (1 - desk) * 420); if (Big) { pen.Translate(0, -18); pen.Scale(1.3, 1.3); }
+        pen.Save(); pen.Translate(0, hop + (1 - desk) * 420);
         foreach (int d in new[] { -1, 1 }) { Fill(Flip(Pts(196, 250, 222, 250, 216, 376, 200, 376), d), d > 0 ? "#3a2430" : "#4a2e3a", 4); }
         Fill(Pts(-214, 250, 214, 250, 208, 300, -208, 300), "#2b1a24", 4);
         Fill(Pts(-222, 206, 222, 206, 252, 240, -252, 240), "#8a5742", 6); Fill(Pts(-222, 206, -60, 206, -110, 240, -252, 240), "#9b664d", 6);
@@ -436,10 +395,10 @@ public class Blocky
         string eye = this.eye == "wink" ? d > 0 ? "happy" : "dot" : this.eye == "odd" ? d > 0 ? "wide" : "flat" : this.eye == "squint" && d < 0 ? "happy" : this.eye;
         V[] G(double k, double ox = 0, double oy = 0) => RIM.Select(q => { var p = F(d * (49 + q.x * k), -2 + q.y * k, 14); return new V(p.x + ox, p.y + oy); }).ToArray();
         Fill(G(1, 4, 8), new Color(0.23f, 0.04f, 0.1f, 0.28f), 9); Fill(G(1), eye == "cool" ? INK : LENS, 9);
-        Fill(G(Big ? 0.86 : 0.8), eye == "cool" ? "#231a2e" : d > 0 ? "#a96a48" : "#cb8c63", 7);
+        Fill(G(0.8), eye == "cool" ? "#231a2e" : d > 0 ? "#a96a48" : "#cb8c63", 7);
         pen.Save(); pen.Clip();
         double cx = d * 48 + gx * 10, cy = gy * 9, seen = 1 - (d < 0 ? blinkR : blinkL);
-        double small = Big ? 0.74 : 1; void E(Brush c, double r, params double[] n) { double z = c.a == ((Brush)"#8a4f37").a || c.a == ((Brush)"#b0714d").a ? 1 : small; Fill(Pts(n).Select(q => F(cx + q.x * z, cy + q.y * z, 14)), c, r * z); }
+        void E(Brush c, double r, params double[] n) => Fill(Pts(n).Select(q => F(cx + q.x, cy + q.y, 14)), c, r);
         if (eye == "happy") E(INK, 3, -d * 17, -19, -d * 19, -10, d * 7, 0, -d * 19, 11, -d * 16, 20, d * 21, 4, d * 21, -4);
         else if (eye == "cool") { }
         else if (eye == "closed") E(INK, 3, -19, -5, -9, 3, 9, 3, 19, -5, 19, 2, 10, 10, -10, 10, -19, 2);
@@ -481,12 +440,11 @@ public class Blocky
 
     void DrawArm(Hold h, int d, double sq, Func<double, double, V> B, bool arm = true, bool hand = true)
     {
-        V s = Big ? B(d * 136, 206) : B(d * 78, 146), hp = (h.x + lean * 30, h.y + (1 - sq) * 60);
-        double dx = hp.x - s.x, dy = hp.y - s.y, l = Math.Sqrt(dx * dx + dy * dy), bend = Math.Max(0, ((Big ? 165 : 132) - l * 0.5) * 0.62), th = Big ? 1.32 : 1;
+        V s = B(d * 78, 146), hp = (h.x + lean * 30, h.y + (1 - sq) * 60);
+        double dx = hp.x - s.x, dy = hp.y - s.y, l = Math.Sqrt(dx * dx + dy * dy), bend = Math.Max(0, (132 - l * 0.5) * 0.62);
         V m = (s.x + dx * 0.5 + d * bend * 0.55, s.y + dy * 0.5 + bend * 0.55);
         void Seg(V a, V b, double w0, double w1, Brush c)
         {
-            w0 *= th; w1 *= th;
             double ux = b.x - a.x, uy = b.y - a.y, n = Math.Max(Math.Sqrt(ux * ux + uy * uy), 1e-6); ux /= n; uy /= n;
             Fill(new V[] { (a.x - uy * w0 - ux * 8, a.y + ux * w0 - uy * 8), (b.x - uy * w1, b.y + ux * w1), (b.x + uy * w1, b.y - ux * w1), (a.x + uy * w0 - ux * 8, a.y - ux * w0 - uy * 8) }, c, 9);
         }
@@ -580,11 +538,5 @@ public class Blocky
         HAIR_BACK = Pts(-116, 60, -148, 30, -132, -4, -168, -34, -152, -92, -122, -100, -124, -156, -66, -184, -34, -170, 4, -204, 66, -202, 90, -176, 136, -168, 142, -120, 170, -96, 162, -40, 138, -18, 152, 24, 120, 60, 60, 40, -60, 40),
         HAIR_L = Pts(26, -150, -52, -160, -116, -116, -142, -52, -138, 2, -120, 44, -108, 2, -94, 20, -86, -26, -64, -6, -56, -44, -26, -24, -16, -62, 30, -88),
         HAIR_R = Pts(14, -150, 76, -154, 124, -110, 146, -50, 140, 4, 122, 46, 112, 0, 97, 16, 90, -34, 66, -18, 58, -60, 24, -88);
-    // the close-up
-    static readonly V[] HOOD_B = Pts(-158, 206, -168, 148, -122, 92, 122, 92, 168, 148, 158, 206), LINING_B = Pts(-108, 190, -116, 138, -80, 108, 80, 108, 116, 138, 108, 190),
-        JACKET_B = Pts(50, 176, 96, 160, 140, 172, 174, 204, 166, 262, 166, 700, 36, 700, 44, 300), COLLAR_B = Pts(48, 150, 96, 142, 142, 182, 100, 232, 54, 206), NOSE_B = Pts(-8, 8, 6, 4, 15, 36, -13, 38),
-        HAIR_BACK_B = Pts(-92, 84, -136, 62, -130, 22, -156, -20, -136, -66, -146, -118, -92, -172, 0, -200, 92, -176, 146, -122, 138, -68, 158, -22, 132, 22, 138, 62, 94, 84, 50, 30, -50, 30),
-        HAIR_L_B = Pts(34, -172, -48, -172, -112, -124, -134, -44, -114, 34, -94, -14, -66, -44, -14, -66, 34, -112),
-        HAIR_R_B = Pts(14, -172, 78, -162, 124, -110, 134, -40, 114, 34, 96, -12, 80, -50, 48, -80, 22, -116), SHINE_B = Pts(-96, -92, -72, -130, -22, -146, -46, -122, -80, -84);
     static readonly V[][] SHINE = { Pts(-92, -118, -34, -146, 6, -142, -48, -118, -82, -78), Pts(-122, -52, -108, -84, -104, -40, -116, -6), Pts(44, -142, 84, -134, 112, -96, 92, -108), Pts(122, -60, 130, -40, 128, -8, 118, -34) };
 }

@@ -161,13 +161,13 @@ public static class Build
         var a = Environment.GetCommandLineArgs(); string to = a[Array.IndexOf(a, "-out") + 1];
         var pen = new Pen(); var rt = new RenderTexture(960, 960, 24, RenderTextureFormat.ARGB32) { antiAliasing = 8 }; var flat = new RenderTexture(960, 960, 0, RenderTextureFormat.ARGB32);
         var tex = new Texture2D(960, 960, TextureFormat.RGBA32, false); var rgb = new Color(1, 43 / 255f, 64 / 255f);
-        Face say = null; Texture2D held = null; bool desk = false, typing = false, big = false;
+        Face say = null; Texture2D held = null; bool desk = false, typing = false;
         void Shot(string name, string mood, string pose, double yaw, double open, bool arms)
         {
-            var b = new Blocky { Big = big, Held = held, Desk = desk, Typing = typing }; var hands = new Hands();
+            var b = new Blocky { Held = held, Desk = desk, Typing = typing }; var hands = new Hands();
             if (arms) foreach (int d in new[] { -1, 1 }) { var h = d < 0 ? hands.right : hands.left; h.up = 1; h.pts = Fake(d); }
             for (int i = 0; i < 60; i++) { if (i == 30 && pose != null) b.Play(pose); b.Update(1 / 30.0, say ?? new Face { open = open }, mood, yaw, yaw * 0.3, -yaw * 0.2, 0, hands, true, false); b.Draw(pen, rgb); pen.Begin(960, 960); }
-            Blocky.Room(pen, 960, 960, rgb, 2, yaw); pen.SetTransform(big ? 1.77 : 1.42, 480, big ? 480 - 50 * 1.77 : 480 - 86 * 1.42); b.Draw(pen, rgb);
+            Blocky.Room(pen, 960, 960, rgb, 2, yaw); pen.SetTransform(1.42, 480, 480 - 86 * 1.42); b.Draw(pen, rgb);
             pen.End(rt, Color.clear); Graphics.Blit(rt, flat);
             RenderTexture.active = flat; tex.ReadPixels(new Rect(0, 0, 960, 960), 0, 0); RenderTexture.active = null;
             File.WriteAllBytes($"{to}/{name}.png", tex.EncodeToPNG());
@@ -178,10 +178,6 @@ public static class Build
         Shot("held_plain", "joy", null, 0, 0.2, true); Shot("held_point", "calm", "point left", 0, 0.1, false); held = null;
         desk = true; Shot("desk_plain", "calm", null, 0, 0.2, false); Shot("desk_live", "joy", null, 0, 0.2, true); Shot("desk_coffee", "calm", "coffee", 0, 0, false); Shot("desk_wave", "calm", "wave", 0, 0, false); Shot("desk_bow", "calm", "bow", 0, 0, false);
         typing = true; Shot("desk_typing", "calm", null, 0, 0, false); desk = typing = false;
-        big = true; Shot("big_0", "calm", null, 0, 0, false); Shot("big_1", "joy", null, 0.4, 0.6, true); int bi = 2;
-        foreach (var n in new[] { "wave", "point", "think", "angry", "facepalm", "clap", "scared", "blush", "coffee", "phone", "stop", "shush", "heart hands", "bow", "point right", "cry" }) Shot($"big_{bi++}", "calm", n, 0, 0, false);
-        desk = typing = true; Shot("big_18", "calm", null, 0, 0, false); typing = false; Shot("big_19", "calm", "coffee", 0, 0, false); desk = false;
-        held = new Texture2D(320, 180); Shot("big_20", "calm", null, 0, 0, false); held = null; big = false;
         foreach (var (letter, x) in Voice.SHAPES) { say = new Face { open = x.open, round = x.round, wide = x.wide, teeth = x.teeth, tongue = x.tongue }; Shot("mouth_" + letter, "calm", null, 0, 0, false); }
         Debug.Log("[studio] sheet done");
     }
