@@ -8,12 +8,12 @@ public static class Pictures
 {
     public static readonly string[] KINDS = { ".png", ".jpg", ".jpeg", ".webp", ".bmp", ".gif", ".tif", ".tiff", ".avif" };
 
-    public static Task<(string file, int w, int h, byte[] pixels)> Load(string file) => Task.Run(() =>
+    public static Task<(string file, int w, int h, byte[] pixels)> Load(string file, int most = 1600) => Task.Run(() =>
     {
         string temp = Path.Combine(Path.GetTempPath(), "avatar_picture_" + Guid.NewGuid().ToString("N") + ".pam");
         try
         {
-            try { Voice.Run("ffmpeg", $"-hide_banner -loglevel error -y -i \"{file}\" -frames:v 1 -vf \"scale='min(1600,iw)':'min(1600,ih)':force_original_aspect_ratio=decrease\" -pix_fmt rgba \"{temp}\""); }
+            try { Voice.Run("ffmpeg", $"-hide_banner -loglevel error -y -i \"{file}\" -frames:v 1 -vf \"scale='min({most},iw)':'min({most},ih)':force_original_aspect_ratio=decrease\" -pix_fmt rgba \"{temp}\""); }
             catch (Exception e) { throw new Exception("Could not open " + Path.GetFileName(file) + ". Try a PNG or JPG.", e); }
             return Read(file, File.ReadAllBytes(temp));
         }

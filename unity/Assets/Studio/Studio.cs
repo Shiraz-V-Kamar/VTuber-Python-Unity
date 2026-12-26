@@ -10,7 +10,7 @@ using UnityEngine.Rendering;
 using UnityEngine.Video;
 using static Mapping;
 
-public class Studio : MonoBehaviour
+public partial class Studio : MonoBehaviour
 {
     // ---------- settings, kept after a restart ----------
     [Serializable]
@@ -18,13 +18,13 @@ public class Studio : MonoBehaviour
     {
         public bool hands = true, signs = true, auto = false, mirror = true;
         public float amount = 1, zoom = 1, strength = 1.2f, delay = 80;
-        public string accent = "ff2b40", plain = "3a4a63", camera = "", mic = "", background = "room";
+        public string draws = "", accent = "ff2b40", plain = "3a4a63", camera = "", mic = "", background = "room";
         public bool foreign, tall, small = true, react = true, moves = true; // small: the blocky character
         public bool headset;
         public float lasts = 60; // social battery, seconds of talking
         public Gear worn = new(), extra = new(); // extra: blocky's own hood, horns and halo
         public string name = "Your name", line = "What this video is about", says = "Hello there!\nType your own words in the panel.";
-        public bool gestures = true; public int lively = 1; // 0 calm, 1 normal, 2 lively
+        public bool gestures = true, strip = true; public int lively = 1; // 0 calm, 1 normal, 2 lively
         public bool hear = true, noises = true; public float loud = 0.6f;
     }
     Settings set = new();
@@ -68,6 +68,7 @@ public class Studio : MonoBehaviour
         Application.targetFrameRate = 60;
         ReadArgs();
         if (clip == null) JsonUtility.FromJsonOverwrite(PlayerPrefs.GetString("studio", "{}"), set);
+        set.small |= clip == null; // only the blocky one is offered; the others are still drawn by Character.cs
         var g = set.worn; g.look = Math.Clamp(g.look, 0, 7); g.outfit = Math.Clamp(g.outfit, 0, 7); g.maskOf = Math.Clamp(g.maskOf, 0, 7);
         pen = new Pen();
         post = new Material(Resources.Load<Shader>("Post")); particles = new Particles();
@@ -107,11 +108,12 @@ public class Studio : MonoBehaviour
         Follow(face, to, dt);
         if (Talking && to.open == 0) face.open = Ease(face.open, 0, dt, 0.02); // m, b, p are short: shut the lips fast
 
-        if (swings)
+        bool led = staged && cues.Has("mood"); // the timeline picks the mood
+        if (swings && !led)
         {
             if (now > swingAt) { mood = Character.MOOD_NAMES.Where(m => m != mood && m != "void").OrderBy(_ => UnityEngine.Random.value).First(); swingAt = now + UnityEngine.Random.Range(1800f, 5500f); Say("swings to " + mood); }
         }
-        else if (set.auto) // a new mood must hold a moment, so talking does not flicker it
+        else if (set.auto && !led) // a new mood must hold a moment, so talking does not flicker it
         {
             string m = ReadMood(s, rest.scores ?? new Scores());
             if (m != wanted) { wanted = m; wantedAt = now; }
@@ -140,11 +142,11 @@ public class Studio : MonoBehaviour
         var box = new Box { w = (W / 2.0 + Math.Abs(off)) / scale, top = -cy / scale, bottom = (H - cy) / scale };
         effects.Update(dt, mood, set.amount, box);
         Color rgb = Hex(set.accent);
-        string bg = set.background;
 
         pen.Begin(W, H);
+        Backdrop(rgb, t, py, dt, false);
         pen.SetTransform(scale, cx + (UnityEngine.Random.value - 0.5) * jolt * scale, cy + (UnityEngine.Random.value - 0.5) * jolt * scale);
-        if (bg == "room") effects.Room(pen, box, rgb, t);
+        if (Place == "room" && slid >= 1) effects.Room(pen, box, rgb, t);
         if (mood == "shock") effects.Lines(pen, Clamp(look.wide / 0.3), box, t);
         effects.Draw(pen, false, rgb);
         var (head, body) = Character.Draw(pen, face, look, gear, horn, ring, Clamp(py * 1.1, -0.6, 0.6), Clamp(px, -0.45, 0.45), Clamp(-pz, -0.5, 0.5), Clamp(pside * 12, -2, 2), (swayX, swayY), t, rgb);
@@ -160,6 +162,24 @@ public class Studio : MonoBehaviour
 
     Color Clear => set.background == "green" ? Color.green : set.background == "plain" ? Hex(set.plain) : Color.clear;
 
+    // ---------- the place behind him ----------
+    string cuedScene, placeNow = "", placeWas; // cued: from the timeline
+    double slid = 1; // a new place slides in from the right, 0..1
+    string Place => set.background is "green" or "clear" ? null : cuedScene ?? (Scenes.NAMES.Contains(set.background) ? set.background : null); // null: no place; green and see-through always win, you will cut him out
+
+    void Backdrop(Color rgb, double t, double yaw, double dt, bool room) // room false: the others draw their own dark room
+    {
+        if (Place != placeNow) { slid = placeNow is null or "" || Place == null ? 1 : 0; placeWas = placeNow; placeNow = Place; }
+        if (slid < 1)
+        {
+            slid = Math.Min(1, slid + dt / 0.5);
+            Scenes.Draw(pen, placeWas, W, H, rgb, t, yaw, 0);
+            double off = W * Math.Pow(1 - slid, 3);
+            pen.Save(); pen.SetTransform(1, off, 0); pen.Rect(0, 0, W, H); pen.Clip(); Scenes.Draw(pen, placeNow, W, H, rgb, t, yaw, off); pen.Restore();
+        }
+        else if (placeNow != null && (room || placeNow != "room")) Scenes.Draw(pen, placeNow, W, H, rgb, t, yaw, 0);
+    }
+
     void Small(double dt, double t, bool seen)
     {
         Surfaces();
@@ -168,7 +188,7 @@ public class Studio : MonoBehaviour
         foreach (var (sign, _) in hands.NewSigns(Now)) if (set.signs) { Say("sign " + sign); particles.Fire(SMALL_SIGNS[sign]); }
         if (set.amount > 0 && MOOD_PARTICLES.TryGetValue(mood, out var fx)) particles.Keep(fx);
         effects.Update(dt, "shock", 0, default); // only the one-shot effects; the soft mood ones do not suit flat art
-        blocky.HoodUp = set.extra.hood || blocky.Drained; blocky.Horned = set.extra.horns; blocky.Haloed = set.extra.halo; blocky.Headset = set.headset || blocky.Music; blocky.Lasts = set.lasts;
+        blocky.HoodUp = Has("hood", set.extra.hood) || blocky.Drained; blocky.Horned = Has("horns", set.extra.horns); blocky.Haloed = Has("halo", set.extra.halo); blocky.Headset = Has("headset", set.headset) || blocky.Music; blocky.Lasts = set.lasts;
         blocky.LookX = cards.Big != null && !set.tall ? stand > 0 ? -1 : 1 : 0; blocky.LookY = cards.Big != null && set.tall ? -1 : 0;
         if (blocky.Travel(dt, stand < 0 ? -1 : 1) is { } door && set.noises) Play(door == "open" ? "whoosh" : "boom", 0.5f);
         if (blocky.OnStage && blocky.Away) blocky.Walk = blocky.DoorSide * (blocky.Place == Blocky.Spot.Stage ? -1 : 1);
@@ -181,7 +201,7 @@ public class Studio : MonoBehaviour
         double cx = place + (UnityEngine.Random.value - 0.5) * jolt * scale, cy = H / 2.0 + lower - Mapping.Mix(Mapping.Mix(86, 6, Clamp((zoom - 1) / 0.45)) - (25 + 45 * Clamp((zoom - 1) / 0.45)) * blocky.Headroom, 52, gate) * scale + (UnityEngine.Random.value - 0.5) * jolt * scale; // closer: look at the head
         Color rgb = Hex(set.accent);
         pen.Begin(W, H);
-        if (set.background == "room") Blocky.Room(pen, W, H, rgb, t, py);
+        Backdrop(rgb, t, py, dt, true);
         pen.SetTransform(scale, cx, cy);
         effects.Draw(pen, false, rgb);
         pen.End(canvas, Clear);
@@ -210,8 +230,10 @@ public class Studio : MonoBehaviour
     string[] pictures = new string[0];
     double picturesAt = -1e9;
     Task<(string file, int w, int h, byte[] pixels)> fetching;
+    readonly Drawings drawings = new();
+    IEnumerable<string> Sheets => Blocky.IDEAS.Select(i => i.name).Concat(drawings.Names);
     string PictureFolder => Path.Combine(outFolder ?? Folder, "Pictures");
-    bool Facing => set.small && (blocky.Away || blocky.Words) || stand != 0 || showing != 0 || Now - aimedAt < 4000; // sides matter now: show the true video, not the mirror
+    bool Facing => (Place ?? "room") != "room" || blocky.Doing == "draw" || set.small && (blocky.Away || blocky.Words) || stand != 0 || showing != 0 || Now - aimedAt < 4000; // sides matter now: show the true video, not the mirror
 
     double Step(double dt) // his place, in picture pixels from the middle
     {
@@ -250,6 +272,9 @@ public class Studio : MonoBehaviour
         if (Now - picturesAt > 2000)
         {
             picturesAt = Now; pictures = Directory.Exists(PictureFolder) ? Directory.GetFiles(PictureFolder).Where(f => Pictures.KINDS.Contains(Path.GetExtension(f).ToLowerInvariant())).OrderBy(f => f).ToArray() : new string[0];
+            drawings.Folder = Path.Combine(outFolder ?? Folder, "Drawings");
+            try { drawings.Update(); } catch (Exception e) when (e is IOException or UnauthorizedAccessException) { } // still being saved: next time
+            if (drawings.Error != null) { Note(drawings.Error); drawings.Error = null; }
             if (pictureFile == "" && pictures.Length > 0 && fetching == null) Fetch(pictures[0]);
         }
         if (fetching is { IsCompleted: true })
@@ -264,6 +289,7 @@ public class Studio : MonoBehaviour
             }
             fetching = null;
         }
+        string sheet = cuedDraw ?? set.draws; blocky.Own = Array.Find(Blocky.IDEAS, i => i.name == sheet).it ?? drawings.Get(sheet);
         blocky.Held = showing == 1 && set.small && !blocky.Away ? picture : null; cards.Big = showing == 2 || showing == 1 && !set.small ? picture : null;
     }
 
@@ -394,14 +420,6 @@ public class Studio : MonoBehaviour
         Keep();
     }
 
-    void Dress(int i) // a whole look; the horns and halo stay as they are
-    {
-        set.small = i == 8;
-        if (set.small) { set.auto = true; Puff(); Say("look Blocky"); Keep(); return; }
-        var l = Character.Looks[i]; var w = set.worn;
-        w.look = w.outfit = w.maskOf = i; w.mask = l.mask > 0; w.hood = l.hood > 0; w.goggles = l.goggles;
-        Puff(); Say("look " + l.name); Keep();
-    }
 
     // ---------- camera and mic ----------
     Tracker tracker;
@@ -465,13 +483,14 @@ public class Studio : MonoBehaviour
     string[] voices = new string[0];
     double voicesAt = -1e9;
 
-    void Read(string file) { Hush(); voice = null; reading = Voice.Load(file, Application.streamingAssetsPath, !set.foreign); }
+    void Read(string file) { Hush(); Curtain(); voice = null; voiceFile = file; reading = Voice.Load(file, Application.streamingAssetsPath, !set.foreign); }
 
-    void Talk(bool record)
+    void Talk(bool record, double from = 0)
     {
         if (voice == null || recorder != null || saving != null) return;
-        Hush(); voiceRead = 0; MakePlan(); planned = 0; reactedAt = double.NegativeInfinity; voiceAt = Now;
-        if (record) { ToggleRecord(); if (recorder == null) { Hush(); return; } voiceAt = startedAt; }
+        Hush(); reactedAt = double.NegativeInfinity; voiceAt = Now;
+        if (record) { ToggleRecord(); if (recorder == null) { Hush(); return; } }
+        Stage(from); Sync(from); if (record) voiceAt = startedAt; // the video and the voice share one clock
         speaker.Play();
         Say("talks " + voice.name);
     }
@@ -486,7 +505,7 @@ public class Studio : MonoBehaviour
         if (voiceRead < voice.samples.Length) Array.Copy(voice.samples, voiceRead, buf, 0, Math.Min(n, voice.samples.Length - voiceRead));
         voiceRead = due; level = Mathf.Max(level * 0.9f, buf.Max(v => Mathf.Abs(v)));
         recorder?.Sound(buf, n);
-        if (due > voice.samples.Length + Recorder.RATE / 2) { if (recorder != null) ToggleRecord(); else Hush(); } // done: stops by itself
+        if (due > voice.samples.Length + Recorder.RATE / 2) { if (recorder != null) ToggleRecord(); else { Hush(); Curtain(); } } // done: stops by itself
     }
 
     void VoiceReady()
@@ -499,19 +518,17 @@ public class Studio : MonoBehaviour
             if (speaker == null) speaker = gameObject.AddComponent<AudioSource>();
             if (speaker.clip != null) Destroy(speaker.clip);
             speaker.clip = AudioClip.Create(voice.name, Math.Max(1, voice.samples.Length), 1, Recorder.RATE, false); speaker.clip.SetData(voice.samples, 0);
-            MakePlan(); Note($"{voice.name} is ready: {voice.Seconds:0} seconds, {plan.Count} gestures."); Say("words " + string.Join(" ", voice.words.Select(w => w.word))); Say($"voice ready, {voice.cues.Count} mouth shapes");
+            LoadCues(); DrawWave(); Note($"{voice.name} is ready: {voice.Seconds:0} seconds, {cues.list.Count} things on the timeline."); Say("words " + string.Join(" ", voice.words.Select(w => w.word))); Say($"voice ready, {voice.cues.Count} mouth shapes");
         }
         reading = null;
     }
 
     // ---------- he gestures by himself ----------
     static readonly double[] GAPS = { 7, 2.5, 1.4 };
-    List<(double at, string pose)> plan = new();
-    int planned; // next one in the plan
-    void MakePlan() { plan = voice == null ? new() : Gestures.Plan(voice.words, voice.spans, GAPS[Math.Clamp(set.lively, 0, 2)]); double t = Talking ? (Now - voiceAt) / 1000 : 0; planned = plan.Count(p => p.at < t); }
 
     void Gesture(double now, double dt)
     {
+        if (Talking) RunCues((now - voiceAt) / 1000);
         bool on = Talking && set.gestures && set.small; double t = on ? (now - voiceAt) / 1000 : 0;
         blocky.Loud = Ease(blocky.Loud, on ? voice.Loud(t) : 0, dt, 0.07); blocky.TalkL = blocky.TalkR = false;
         if (!on) return;
@@ -520,14 +537,6 @@ public class Studio : MonoBehaviour
         {
             int turn = (at + (int)((t - voice.spans[at].from + 0.15) / 2.4)) % (set.lively == 2 ? 3 : 4);
             blocky.TalkR = turn is 0 or 1; blocky.TalkL = turn is 1 or 2;
-        }
-        for (; planned < plan.Count && plan[planned].at <= t; planned++)
-        {
-            string p = plan[planned].pose;
-            if (now - reactedAt < 3000) continue; // you pressed a key: yours goes first
-            if (p == "look") p = showing != 2 ? "point" : set.tall ? "point up" : stand < 0 ? "point right" : "point left";
-            blocky.Play(p, 0.6); foreach (var fx in Array.Find(Blocky.POSES, x => x.name == p).pose.fx) particles.Fire(fx);
-            Say("gesture " + p);
         }
     }
 
@@ -542,12 +551,13 @@ public class Studio : MonoBehaviour
         if (pick != at && pick >= 0) Read(voices[pick]);
         GUI.enabled = GUI.enabled && voice != null;
         GUILayout.BeginHorizontal();
-        if (GUILayout.Button(Talking ? "Stop" : "3. Try it")) { if (Talking) Hush(); else Talk(false); }
+        if (GUILayout.Button(Talking ? "Stop" : "3. Try it")) { if (Talking) { Hush(); Curtain(); } else Talk(false); }
         if (GUILayout.Button("4. Record it")) Talk(true);
         GUILayout.EndHorizontal();
         GUI.enabled = was;
-        set.gestures = GUILayout.Toggle(set.gestures, " He gestures by himself (blocky you)");
-        if (set.gestures) { int l = GUILayout.SelectionGrid(set.lively, new[] { "Calm", "Normal", "Lively" }, 3, GUILayout.Width(272)); if (l != set.lively) { set.lively = l; MakePlan(); } }
+        set.strip = GUILayout.Toggle(set.strip, " Show the timeline");
+        bool alone = GUILayout.Toggle(set.gestures, " He gestures by himself (blocky you)"); if (alone != set.gestures) { set.gestures = alone; if (voice != null && !File.Exists(TimelineFile)) LoadCues(); }
+        if (set.gestures) { int l = GUILayout.SelectionGrid(set.lively, new[] { "Calm", "Normal", "Lively" }, 3, GUILayout.Width(272)); if (l != set.lively) { set.lively = l; if (voice != null && !File.Exists(TimelineFile)) LoadCues(); } }
         set.foreign = GUILayout.Toggle(set.foreign, " The voice is not English (then pick it again)");
     }
 
@@ -582,9 +592,10 @@ public class Studio : MonoBehaviour
         if (recorder != null)
         {
             AsyncGPUReadback.WaitAllRequests();
-            saving = recorder.Stop(Talking ? 0 : set.delay); recorder = null; Hush();
+            bool talked = Talking; saving = recorder.Stop(talked ? 0 : set.delay); recorder = null; Hush(); if (talked) Curtain();
             return;
         }
+        if (!Talking) Curtain(); // you act yourself now
         try { recorder = new Recorder(outFolder ?? Folder, W, H, set.background == "clear"); }
         catch (System.ComponentModel.Win32Exception) { Note("ffmpeg is missing. Install it (winget install Gyan.FFmpeg), then restart."); return; }
         if (mic != null) micRead = MicAt;
@@ -666,6 +677,11 @@ public class Studio : MonoBehaviour
         }
         if (Event.current.type == EventType.MouseDown) GUIUtility.keyboardControl = 0; // a click outside a text box ends typing, so the keys work again
         if (Event.current.type == EventType.KeyDown && Event.current.keyCode == KeyCode.Escape) GUIUtility.keyboardControl = 0;
+        if (GUIUtility.keyboardControl == 0 && Event.current.type == EventType.KeyDown && voice != null && set.strip)
+        {
+            var k1 = Event.current.keyCode;
+            if (k1 == KeyCode.Space) { PlayPause(); Event.current.Use(); } else if (k1 == KeyCode.Delete) { Drop(); Event.current.Use(); } else if (k1 == KeyCode.Z && Event.current.control) { Undo(); Event.current.Use(); }
+        }
         if (GUIUtility.keyboardControl == 0 && Event.current.type == EventType.KeyDown && Event.current.shift && Event.current.keyCode is >= KeyCode.Alpha1 and <= KeyCode.Alpha8) { Key(Blocky.FACES[Event.current.keyCode - KeyCode.Alpha1]); Event.current.Use(); }
         if (GUIUtility.keyboardControl == 0 && Event.current.type == EventType.KeyDown && Event.current.control && Event.current.keyCode is >= KeyCode.Alpha1 and <= KeyCode.Alpha8) { Prop(Blocky.PROPS[Event.current.keyCode - KeyCode.Alpha1]); Event.current.Use(); }
         if (GUIUtility.keyboardControl == 0 && Event.current.type == EventType.KeyDown && Event.current.control && !Event.current.alt && Array.Find(Blocky.DOINGS.Concat(Blocky.SWITCHES).ToArray(), d => (KeyCode)char.ToLowerInvariant(d.key) == Event.current.keyCode).name is { } doing) { Do(doing); Event.current.Use(); }
@@ -676,7 +692,6 @@ public class Studio : MonoBehaviour
             else if (k0 != KeyCode.UpArrow) Stand(k0 == KeyCode.LeftArrow ? -1 : k0 == KeyCode.RightArrow ? 1 : 0);
         } // by place on the keyboard: other countries type other signs there
         if (GUIUtility.keyboardControl == 0 && Event.current.type == EventType.KeyDown && Event.current.character > ' ' && !Blocky.FACES.Contains(Event.current.character) && !Event.current.control && !Event.current.alt) { Key(Event.current.shift ? char.ToUpperInvariant(Event.current.character) : char.ToLowerInvariant(Event.current.character)); Event.current.Use(); }
-        if (Event.current.type == EventType.KeyDown && Event.current.keyCode >= KeyCode.F1 && Event.current.keyCode <= KeyCode.F9) { Dress(Event.current.keyCode - KeyCode.F1); Event.current.Use(); }
         float k = Math.Max(1, Screen.height / 900f), w = Screen.width / k, h = Screen.height / k;
         GUI.matrix = Matrix4x4.Scale(new Vector3(k, k, 1));
         if (dark == null) { dark = new Texture2D(1, 1); dark.SetPixel(0, 0, new Color(0.125f, 0.133f, 0.157f)); dark.Apply(); }
@@ -684,11 +699,12 @@ public class Studio : MonoBehaviour
         const float PANEL = 310;
         if (shown != null)
         {
-            float vw = w - PANEL - 32, vh = h - 32, fit = Math.Min(vw / W, vh / H), dw = W * fit, dh = H * fit;
+            float vw = w - PANEL - 32, vh = h - 32 - (voice != null && set.strip ? STRIP : 0), fit = Math.Min(vw / W, vh / H), dw = W * fit, dh = H * fit;
             var view = new Rect(16 + (vw - dw) / 2, 16 + (vh - dh) / 2, dw, dh);
             GUI.DrawTextureWithTexCoords(view, shown, set.mirror && !Facing ? new Rect(1, 0, -1, 1) : new Rect(0, 0, 1, 1), set.background == "clear");
             if (cards.Visible && Event.current.type == EventType.Repaint) Graphics.DrawTexture(view, over, post, 2); // words are never mirrored
         }
+        if (voice != null && set.strip) TimelineStrip(new Rect(16, h - STRIP, w - PANEL - 32, STRIP - 8));
         GUILayout.BeginArea(new Rect(w - PANEL, 12, PANEL - 12, h - 24));
         bool busy = recorder != null || saving != null;
         GUI.enabled = saving == null && (blocked == "" || recorder != null);
@@ -706,8 +722,7 @@ public class Studio : MonoBehaviour
         GUILayout.Label("Mood");
         int m = Array.IndexOf(Character.MOOD_NAMES, mood), pick = GUILayout.SelectionGrid(m, Character.MOOD_NAMES.Select((x, i) => $"{Cap(x)}  {i + 1}").ToArray(), 2);
         if (pick != m) Key((char)('1' + pick));
-        var worn = set.worn; var names = Character.Looks.Take(8).Select(l => l.name).ToArray();
-        if (GUILayout.Toggle(set.small, "Blocky you  F9", "Button") && !set.small) Dress(8);
+        var worn = set.worn;
         string[] glasses = { "off", "up", "down" };
         void Switch(char key, string name) { bool on = Worn(name); if (GUILayout.Toggle(on, $"{Cap(name)}{(name == "goggles" ? " " + glasses[worn.goggles] : "")} {char.ToUpper(key)}", "Button") != on) Wear(name); }
         if (set.small)
@@ -717,6 +732,9 @@ public class Studio : MonoBehaviour
             GUILayout.Label("He keeps doing this (hold Ctrl)");
             GUILayout.BeginHorizontal(); foreach (var (key, name) in Blocky.DOINGS.Take(3)) Doing(key, name, blocky.Doing == name); GUILayout.EndHorizontal();
             GUILayout.BeginHorizontal(); foreach (var (key, name) in Blocky.DOINGS.Skip(3).Take(3)) Doing(key, name, blocky.Doing == name); GUILayout.EndHorizontal();
+            GUILayout.Label("What he draws (Ctrl D)");
+            var sheets = Sheets.Prepend("").ToArray(); int was = Math.Max(0, Array.IndexOf(sheets, set.draws)), take = GUILayout.SelectionGrid(was, sheets.Select(n => n == "" ? "His ideas" : Cap(n)).ToArray(), 3, GUILayout.Width(272)); if (take != was) { set.draws = sheets[take]; Keep(); }
+            if (GUILayout.Button("Open drawing folder")) { Directory.CreateDirectory(drawings.Folder); Application.OpenURL("file:///" + drawings.Folder.Replace('\\', '/')); }
             GUILayout.Label("Goes with anything (hold Ctrl)");
             GUILayout.BeginHorizontal(); foreach (var (key, name) in Blocky.SWITCHES) Doing(key, name, On(name)); GUILayout.EndHorizontal();
             if (blocky.Social) { GUILayout.Label($"Battery lasts {set.lasts:0} seconds of talking"); set.lasts = GUILayout.HorizontalSlider(set.lasts, 15, 600); }
@@ -734,15 +752,6 @@ public class Studio : MonoBehaviour
             set.react = GUILayout.Toggle(set.react, " Big smile, shock or anger plays a pose");
             set.moves = GUILayout.Toggle(set.moves, " Camera moves in on poses");
         }
-        GUILayout.Label("Character (F1 to F8, T = next)");
-        int whole = set.small ? -1 : worn.look == worn.outfit && worn.look == worn.maskOf ? worn.look : -1, to = GUILayout.SelectionGrid(whole, names.Select((x, i) => $"{x}  F{i + 1}").ToArray(), 2);
-        if (to != whole && to >= 0) Dress(to);
-        if (!set.small) GUILayout.Label("Switch on and off");
-        if (!set.small) {
-        GUILayout.BeginHorizontal(); foreach (var (key, name) in TOGGLES.Take(3)) Switch(key, name); GUILayout.EndHorizontal();
-        GUILayout.BeginHorizontal(); foreach (var (key, name) in TOGGLES.Skip(3)) Switch(key, name); GUILayout.EndHorizontal();
-        Mix("Mix: head from", ref worn.look); Mix("Mix: mask from", ref worn.maskOf); Mix("Mix: outfit from", ref worn.outfit); }
-        void Mix(string label, ref int part) { GUILayout.Label($"{label} {names[part]}"); int p = GUILayout.SelectionGrid(part, Digits, 8); if (p != part) { part = p; Puff(); Keep(); } }
         GUILayout.Label("Effects");
         GUILayout.BeginHorizontal(); foreach (var (key, name) in SHOTS) if (GUILayout.Button($"{Cap(name)} {char.ToUpper(key)}")) Shoot(name); GUILayout.EndHorizontal();
         if (Keys(particles.Names.Where(p => !char.IsUpper(p.key)), 3) is { } fx) Fx(fx);
@@ -763,8 +772,8 @@ public class Studio : MonoBehaviour
         GUILayout.Label("Shape");
         set.tall = GUILayout.SelectionGrid(set.tall ? 1 : 0, new[] { "Wide 16:9", "Tall 9:16" }, 2) == 1;
         GUILayout.Label("Background");
-        string[] kinds = { "room", "green", "plain", "clear" };
-        set.background = kinds[GUILayout.SelectionGrid(Math.Max(0, Array.IndexOf(kinds, set.background)), new[] { "Dark room", "Green screen", "Plain color", "See-through" }, 2)];
+        string[] kinds = { "room", "bedroom", "street", "studio", "green", "plain", "clear" };
+        set.background = kinds[GUILayout.SelectionGrid(Math.Max(0, Array.IndexOf(kinds, set.background)), new[] { "Room", "Bedroom", "Street", "Studio", "Green screen", "Plain color", "See-through" }, 2)];
         if (set.background == "plain") set.plain = Swatch("Plain color", set.plain);
         if (GUI.changed) Keep();
         if (clip == null)
@@ -840,7 +849,6 @@ public class Studio : MonoBehaviour
     void Key(char key)
     {
         if (key == 'c') needRest = true;
-        else if (key == 't') Dress((set.worn.look + 1) % 8);
         else if (key == 'g') { set.hands = !set.hands; Keep(); }
         else if (key == 'f') { set.signs = !set.signs; Keep(); }
         else if (TOGGLES.TryGetValue(key, out var thing)) Wear(thing);
@@ -912,6 +920,13 @@ public class Studio : MonoBehaviour
             string what = todo.Dequeue().what;
             if (what == "rec") { if (recorder != null) Say($"stop: {recorder.Asked} frames, worst gap {worst:0} ms, {1000 / drawMs:0.0} fps, tracker {tracker?.Ms:0} ms"); worst = 0; ToggleRecord(); }
             else if (what == "talk") Talk(true);
+            else if (what == "play") PlayPause();
+            else if (what == "ask") File.WriteAllText(Path.Combine(outFolder, "ask.md"), ForAI());
+            else if (what == "answer") FromAI(File.ReadAllText(Path.Combine(outFolder, "answer.txt")));
+            else if (what == "undo") Undo();
+            else if (what == "drop") Drop();
+            else if (what.StartsWith("go_")) Go(double.Parse(what.Substring(3), CultureInfo.InvariantCulture));
+            else if (what.StartsWith("add_")) Add(what.Substring(4));
             else if (what == "down") scroll.y += 700; // panel, for checks
             else if (what is "left" or "middle" or "right") Stand(what == "left" ? -1 : what == "right" ? 1 : 0);
             else if (Blocky.PROPS.Contains(what.Replace('_', ' '))) Prop(what.Replace('_', ' '));
@@ -920,7 +935,6 @@ public class Studio : MonoBehaviour
             else if (what == "shot") Shot($"shot_{drawn}");
             else if (what == "ui") ScreenCapture.CaptureScreenshot(Path.Combine(outFolder, "ui.png"));
             else if (what == "quit") { Say($"faces read {seenCount}, drawn {drawn}"); Application.Quit(); }
-            else if (what[0] == 'F') Dress(what[1] - '1');
             else Key(what[0]);
         }
     }

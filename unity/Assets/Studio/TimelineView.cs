@@ -1,0 +1,311 @@
+// The timeline under the preview: play a voice file from any point, and move, change, add or delete what he does. Saved after every change.
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using UnityEngine;
+using static Mapping;
+
+public partial class Studio
+{
+    Timeline cues = new();
+    int planned; // next one to happen
+    double cursor; // where we are, in seconds
+    Cue chosen, typed;
+    readonly Stack<string> undo = new();
+    string voiceFile = "";
+    string TimelineFile => Path.ChangeExtension(voiceFile, ".timeline.txt");
+
+    // ---------- what he does at a time ----------
+    bool staged; // the timeline is in charge; "before" comes back afterwards
+    (string mood, int stand, string doing, Blocky.Spot place, bool desk, bool typing, bool music, bool social) before;
+    readonly Dictionary<string, bool> wears = new(); // on top of your own switches, which stay as they are
+    string cuedDraw; // "draw cat"
+    bool Has(string thing, bool own) => wears.TryGetValue(thing, out var on) ? on : own;
+
+    void LoadCues()
+    {
+        chosen = null; undo.Clear(); cursor = 0;
+        if (voice == null) { cues = new(); return; }
+        try
+        {
+            if (File.Exists(TimelineFile)) { cues = Timeline.Parse(File.ReadAllText(TimelineFile), voice.words); if (cues.Odd.Count > 0) Note($"{cues.Odd.Count} lines of the timeline file could not be read. They are kept in the file."); }
+            else cues = set.gestures ? Filled() : new();
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { cues = new(); Note("The timeline file could not be opened: " + e.Message); }
+        Replan();
+    }
+    Timeline Filled() => Timeline.Fill(voice.words, voice.spans, GAPS[Math.Clamp(set.lively, 0, 2)], voice.Seconds);
+    void Replan() => planned = cues.list.Count(c => c.at < cursor);
+
+    // Everything as it should be at this moment, also after a jump.
+    void Stage(double t)
+    {
+        if (!staged) { before = (mood, stand, blocky.Doing, blocky.Place, blocky.Desk, blocky.Typing, blocky.Music, blocky.Social); staged = true; }
+        mood = cues.Has("mood") ? "calm" : before.mood; stand = cues.Has("stand") ? 0 : before.stand; steppedAside = false; cuedScene = cuedDraw = null;
+        if (!cues.Has("does")) (blocky.Doing, blocky.Place, blocky.Desk, blocky.Typing) = (before.doing, before.place, before.desk, before.typing); else if (cues.At("does", t) == null) Does("nothing");
+        wears.Clear(); (blocky.Music, blocky.Social) = (before.music, before.social);
+        foreach (var kind in new[] { "scene", "mood", "does", "stand" }) if (cues.At(kind, t) is { } now) Happen(kind, now);
+        foreach (var c in cues.list) if (c.kind == "wear" && c.at <= t) Happen("wear", c.what);
+        blocky.Still();
+        if (set.small && cues.list.LastOrDefault(c => c.kind == "pose" && c.at <= t) is { } p) Pose(p.what, t - p.at);
+        cursor = t; Replan();
+    }
+
+    void Curtain() // the timeline lets go
+    {
+        cursor = 0; Replan();
+        if (!staged) return;
+        staged = false; cuedScene = cuedDraw = null; wears.Clear(); (mood, stand, blocky.Doing, blocky.Place, blocky.Desk, blocky.Typing, blocky.Music, blocky.Social) = before; blocky.Still();
+    }
+
+    void Go(double t)
+    {
+        if (voice == null || recorder != null) return;
+        t = Clamp(t, 0, voice.Seconds); Stage(t);
+        if (Talking) Sync(t);
+    }
+    void Sync(double t) { voiceAt = Now - t * 1000; voiceRead = (int)(t * Recorder.RATE); speaker.time = Math.Max(0, Math.Min((float)t, speaker.clip.length - 0.05f)); }
+
+    void PlayPause()
+    {
+        if (voice == null || recorder != null || saving != null) return;
+        if (Talking) Hush(); else Talk(false, cursor > voice.Seconds - 0.1 ? 0 : cursor);
+    }
+
+    void RunCues(double t)
+    {
+        for (; planned < cues.list.Count && cues.list[planned].at <= t; planned++) { var c = cues.list[planned]; Happen(c.kind, c.what); Say($"cue {c.kind} {c.what}"); }
+        cursor = Math.Min(t, voice.Seconds);
+    }
+
+    void Happen(string kind, string what) // names that do not exist do nothing: the file can be typed by hand
+    {
+        if (kind == "scene") { if (Scenes.NAMES.Contains(what)) cuedScene = what; }
+        else if (kind == "mood") { if (Character.MOODS.ContainsKey(what)) mood = what; }
+        else if (kind == "does") Does(what);
+        else if (kind == "stand") { int i = Array.IndexOf(Timeline.STAND, what); if (i >= 0) stand = i - 1; }
+        else if (kind == "wear") { if (!Timeline.WEAR.Contains(what)) return; var p = what.Split(' '); wears[p[0]] = p[1] == "on"; if (p[0] == "music") blocky.Music = p[1] == "on"; if (p[0] == "battery") blocky.Social = p[1] == "on"; }
+        else if (kind == "pose") { if (set.small && Now - reactedAt >= 3000) Pose(what, 0); } // you pressed a key: yours goes first
+        else if (kind == "effect") { if (SHOTS.ContainsValue(what)) Shoot(what); else if (particles.Names.Any(p => p.name == what)) Fx(what); }
+        else if (kind == "popup") { if (Cards.KEYS.Any(k => k.name == what)) Card(what); }
+        else if (kind == "bubble") cards.Bubble(what);
+        else if (kind == "sound") Play(what);
+    }
+
+    void Does(string what)
+    {
+        if (!Choices("does").Contains(what)) return;
+        cuedDraw = what.StartsWith("draw ") ? what.Substring(5) : null; if (cuedDraw != null) what = "draw";
+        blocky.Place = what == "peek" ? Blocky.Spot.Peek : what == "hide" ? Blocky.Spot.Hide : Blocky.Spot.Stage;
+        blocky.Desk = what is "desk" or "typing" or "code"; blocky.Typing = what is "typing" or "code"; deskByCode = what == "code";
+        blocky.Doing = what is "nothing" or "desk" or "typing" or "peek" or "hide" ? null : what;
+    }
+
+    void Pose(string name, double age)
+    {
+        if (name == "look") name = showing != 2 ? "point" : set.tall ? "point up" : stand < 0 ? "point right" : "point left";
+        var p = Array.Find(Blocky.POSES, x => x.name == name).pose;
+        if (p == null || age >= p.sec) return;
+        blocky.Play(name, 0.6, age); if (age < 0.1) foreach (var fx in p.fx) particles.Fire(fx);
+    }
+
+    // ---------- changing it ----------
+    void Change(Action how)
+    {
+        if (voice == null || recorder != null) return; // still loading: there is nothing to change yet, and saving would lose what is in the file
+        undo.Push(cues.Write()); how(); Changed();
+    }
+    void Changed()
+    {
+        cues.Sort(); SaveCues();
+        if (Talking) Replan(); else Stage(cursor);
+    }
+    void SaveCues()
+    {
+        try { File.WriteAllText(TimelineFile, cues.Write()); }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { Note("The timeline could not be saved: " + e.Message); }
+    }
+    void Undo() { if (voice == null || undo.Count == 0 || recorder != null) return; cues = Timeline.Parse(undo.Pop()); chosen = typed = null; Changed(); }
+    void Drop() { if (chosen == null || recorder != null) return; var c = chosen; chosen = null; Change(() => cues.list.Remove(c)); }
+    void Add(string kind)
+    {
+        if (voice == null || recorder != null) return;
+        var c = new Cue { at = cursor, kind = kind, what = kind == "bubble" ? "Your words" : kind == "scene" ? "bedroom" : kind == "mood" ? "joy" : kind == "does" ? "overthink" : Choices(kind)[0] };
+        Change(() => cues.list.Add(c)); chosen = c; typed = null; Preview(c);
+    }
+    // ---------- an AI writes it ----------
+    string ForAI()
+    {
+        var text = new System.Text.StringBuilder(Resources.Load<TextAsset>("AI Guide").text);
+        text.Append($"\n---\n\n# The recording to direct now\n\nIt is {Timeline.Clock(voice.Seconds)} long. Answer with one code block.\n\n");
+        string said = Path.ChangeExtension(voiceFile, ".txt");
+        try { if (File.Exists(said)) text.Append("## The script\n\n" + File.ReadAllText(said).Trim() + "\n\n"); } catch (IOException) { } // the words below are enough
+        if (voice.words.Count > 0) text.Append("## The words with their times\n\nA computer heard these, so some may be wrong.\n\n" + string.Join(" ", voice.words.Select(w => $"[{Timeline.Clock(w.at)}] {w.word}")) + "\n");
+        else text.Append("## When he speaks\n\nThe words are not known, only the times.\n\n" + string.Join("\n", voice.spans.Select(s => $"{Timeline.Clock(s.from)} to {Timeline.Clock(s.to)}")) + "\n");
+        if (drawings.Names.Length > 0) text.Append("\n## Drawings the user made\n\nHe can draw these too: " + string.Join(", ", drawings.Names.Select(n => $"`draw {n}`")) + "\n");
+        return text.Append("\n## The timeline as it is now\n\n```\n" + cues.Write() + "```\n").ToString();
+    }
+
+    void FromAI(string text)
+    {
+        if (voice == null || recorder != null) return;
+        var got = Timeline.Parse(text ?? "", voice.words);
+        try { if (drawings.Keep(text ?? "") is { Count: > 0 } made) Say("new drawings: " + string.Join(", ", made)); }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { Note("A drawing could not be saved: " + e.Message); }
+        if (got.list.Count == 0) { Note("Nothing to use was copied. Copy the AI's answer first: lines like 0:12.40 mood joy."); return; }
+        var bad = got.Odd.Where(l => l.StartsWith("@") || char.IsDigit(l[0])).Concat(got.list.Where(c => !Known(c)).Select(c => $"{c.kind} {c.what}")).ToList();
+        got.ForgetOdd(); got.list.RemoveAll(c => !Known(c)); foreach (var c in got.list) c.at = Math.Min(c.at, voice.Seconds);
+        chosen = null; Change(() => cues = got);
+        Note($"{got.list.Count} things set. Undo takes it back." + (bad.Count > 0 ? $" {bad.Count} not used: {string.Join("; ", bad.Take(2))}" : "")); Say($"from AI {got.list.Count}, not used: {string.Join("; ", bad)}");
+    }
+    bool Known(Cue c) => c.kind == "bubble" || Choices(c.kind).Contains(c.what);
+
+    void Preview(Cue c) { if (!Talking && Timeline.ONCE.Contains(c.kind)) Happen(c.kind, c.what); }
+
+    string[] Choices(string kind) => kind switch
+    {
+        "scene" => Scenes.NAMES, "mood" => Character.MOOD_NAMES, "does" => Timeline.DOES.Concat(Sheets.Select(n => "draw " + n)).ToArray(), "wear" => Timeline.WEAR, "stand" => Timeline.STAND,
+        "pose" => Blocky.POSES.Select(p => p.name).Append("look").ToArray(),
+        "effect" => particles.Names.Select(p => p.name).Concat(SHOTS.Values).ToArray(),
+        "popup" => Cards.KEYS.Select(k => k.name).Where(n => n != "bubble").ToArray(),
+        "sound" => Sounds.KEYS.Select(k => k.name).Concat(own.Select(o => o.name)).ToArray(),
+        _ => new string[0],
+    };
+
+    // ---------- on screen ----------
+    static bool Low => Screen.height < 700; // small window: tighter rows, more room for the picture
+    static float STRIP => Low ? 332 : 390; static float ROW => Low ? 14 : 18;
+    const float WAVE = 46, NAMES = 58, CHIP = 74;
+    static readonly Color[] INKS = { new(0.5f, 0.42f, 0.35f), new(0.85f, 0.3f, 0.4f), new(0.25f, 0.55f, 0.85f), new(0.3f, 0.65f, 0.4f), new(0.6f, 0.45f, 0.8f), new(0.45f, 0.5f, 0.6f), new(0.85f, 0.55f, 0.2f), new(0.75f, 0.3f, 0.65f), new(0.25f, 0.6f, 0.65f), new(0.6f, 0.55f, 0.25f) };
+    float wide = 70; // points per second
+    Vector2 along, choices;
+    bool moving, moved; double grab;
+    Texture2D wave;
+    GUIStyle tiny;
+
+    void DrawWave() // one point every 20 ms, less for long files
+    {
+        if (wave != null) Destroy(wave);
+        int n = Math.Clamp((int)(voice.Seconds * 50), 1, 8192), h = 32; wave = new Texture2D(n, h, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp };
+        var px = new Color32[n * h];
+        for (int i = 0; i < n; i++)
+        {
+            float top = 0; for (long k = (long)i * voice.samples.Length / n, to = (long)(i + 1) * voice.samples.Length / n; k < to; k++) top = Math.Max(top, Math.Abs(voice.samples[k]));
+            for (int y = 0; y < h; y++) if (Math.Abs(y - h / 2 + 0.5f) <= Math.Max(0.5f, top * h / 2)) px[y * n + i] = new Color32(120, 135, 165, 255);
+        }
+        wave.SetPixels32(px); wave.Apply();
+    }
+
+    static void Block(Rect r, Color c) { var was = GUI.color; GUI.color = c; GUI.DrawTexture(r, Texture2D.whiteTexture); GUI.color = was; }
+
+    void TimelineStrip(Rect r)
+    {
+        tiny ??= new GUIStyle(GUI.skin.label) { fontSize = 11, wordWrap = false, clipping = TextClipping.Clip, alignment = TextAnchor.MiddleLeft, padding = new RectOffset(3, 2, 0, 0), margin = new RectOffset() };
+        bool free = recorder == null && saving == null; GUI.enabled = free;
+        GUILayout.BeginArea(r);
+        GUILayout.BeginHorizontal();
+        if (GUILayout.Button(Talking ? "Pause (Space)" : "Play (Space)", GUILayout.Width(96))) PlayPause();
+        if (GUILayout.Button("To start", GUILayout.Width(60))) Go(0);
+        GUILayout.Label($"{Timeline.Clock(cursor)} / {Timeline.Clock(voice.Seconds)}", GUILayout.Width(112));
+        if (GUILayout.Button("Record it", GUILayout.Width(70))) Talk(true);
+        GUI.enabled = free && undo.Count > 0; if (GUILayout.Button("Undo", GUILayout.Width(50))) Undo();
+        GUI.enabled = free; if (GUILayout.Button("Fill in again", GUILayout.Width(86))) { chosen = null; Change(() => cues = Filled()); Note("Filled in again. Undo brings your version back."); }
+        GUILayout.Label("Zoom", GUILayout.Width(38)); wide = GUILayout.HorizontalSlider(wide, 12, 240, GUILayout.MinWidth(60));
+        GUILayout.EndHorizontal();
+
+        float tall = WAVE + ROW * Timeline.KINDS.Length;
+        var all = GUILayoutUtility.GetRect(100, tall + 16, GUILayout.ExpandWidth(true));
+        for (int i = 0; i < Timeline.KINDS.Length; i++) GUI.Label(new Rect(all.x, all.y + WAVE + i * ROW, NAMES, ROW), Cap(Timeline.KINDS[i]), tiny);
+        Lanes(new Rect(all.x + NAMES, all.y, all.width - NAMES, all.height), tall, free);
+
+        GUILayout.BeginHorizontal();
+        GUILayout.Label("Add:", GUILayout.Width(30));
+        foreach (var kind in Timeline.KINDS) if (GUILayout.Button("+ " + Cap(kind))) Add(kind);
+        GUILayout.EndHorizontal();
+        if (chosen == null)
+        {
+            GUILayout.BeginHorizontal();
+            if (GUILayout.Button("Copy for AI", GUILayout.Width(90))) { GUIUtility.systemCopyBuffer = ForAI(); Note("Copied. Paste it into an AI chat, copy its answer, then press Paste from AI."); }
+            if (GUILayout.Button("Paste from AI", GUILayout.Width(100))) FromAI(GUIUtility.systemCopyBuffer);
+            GUILayout.Label("Click the wave to jump there. Click a block to change it, drag it to move it. Every change is saved.");
+            GUILayout.EndHorizontal();
+        }
+        else
+        {
+            GUILayout.BeginHorizontal();
+            GUILayout.Label($"{Cap(chosen.kind)} at {Timeline.Clock(chosen.at)}", GUILayout.Width(130));
+            if (chosen.kind == "bubble")
+            {
+                string text = GUILayout.TextField(chosen.what, 90);
+                if (text != chosen.what && text.Trim() != "") { if (typed != chosen) { undo.Push(cues.Write()); typed = chosen; } chosen.what = text; SaveCues(); }
+            }
+            else GUILayout.FlexibleSpace();
+            var picked = chosen; if (GUILayout.Button("Delete (Del)", GUILayout.Width(90))) Drop();
+            GUILayout.EndHorizontal();
+            choices = GUILayout.BeginScrollView(choices);
+            var names = Choices(picked.kind); int at = Array.IndexOf(names, picked.what), to = names.Length == 0 ? -1 : GUILayout.SelectionGrid(at, names.Select(Cap).ToArray(), Math.Max(3, (int)(r.width / 96)));
+            if (to != at && to >= 0 && chosen == picked) { Change(() => picked.what = names[to]); if (!Talking) Go(picked.at); Preview(picked); }
+            GUILayout.EndScrollView();
+        }
+        GUILayout.EndArea();
+        GUI.enabled = true;
+    }
+
+    void Lanes(Rect area, float tall, bool free)
+    {
+        float full = Math.Max(area.width, (float)voice.Seconds * wide + CHIP), head = (float)cursor * wide;
+        if (Talking && !moving && (head < along.x || head > along.x + area.width * 0.9f)) along.x = Math.Max(0, head - area.width * 0.1f); // follow
+        along = GUI.BeginScrollView(area, along, new Rect(0, 0, full, tall), true, false);
+        var e = Event.current; int id = GUIUtility.GetControlID(FocusType.Passive);
+        Rect Chip(Cue c) => new((float)c.at * wide, WAVE + Array.IndexOf(Timeline.KINDS, c.kind) * ROW + 1, Math.Min(CHIP, Math.Max(30, 14 + c.what.Length * 7)), ROW - 2);
+
+        if (e.type == EventType.Repaint)
+        {
+            for (int i = 0; i < Timeline.KINDS.Length; i++) Block(new Rect(0, WAVE + i * ROW, full, ROW), new Color(1, 1, 1, i % 2 == 0 ? 0.05f : 0.02f));
+            if (wave != null) GUI.DrawTexture(new Rect(0, 14, (float)voice.Seconds * wide, 18), wave);
+            int each = wide > 60 ? 1 : wide > 25 ? 5 : 10;
+            for (int s = 0; s <= voice.Seconds; s += each) { Block(new Rect(s * wide, 0, 1, tall), new Color(1, 1, 1, 0.09f)); GUI.Label(new Rect(s * wide, -1, 50, 15), $"{s / 60}:{s % 60:00}", tiny); }
+            float end = -9; foreach (var (at, word) in voice.words) { float x = (float)at * wide, w = tiny.CalcSize(new GUIContent(word)).x; if (x < end) continue; GUI.Label(new Rect(x, 30, w + 2, 16), word, tiny); end = x + w; }
+            foreach (var c in cues.list)
+            {
+                var b = Chip(c); int k = Array.IndexOf(Timeline.KINDS, c.kind); var ink = INKS[k];
+                bool known = Known(c); if (!known) ink = Color.gray;
+                if (c.kind is "scene" or "mood" or "does" or "stand" && c.what is not ("calm" or "nothing" or "middle")) // how long it lasts
+                {
+                    double to = cues.list.Where(n => n.kind == c.kind && n.at > c.at).Select(n => n.at).DefaultIfEmpty(voice.Seconds).Min();
+                    Block(new Rect(b.x, b.y, (float)(to - c.at) * wide, b.height), new Color(ink.r, ink.g, ink.b, 0.35f));
+                }
+                if (c == chosen) Block(new Rect(b.x - 1, b.y - 1, b.width + 2, b.height + 2), Color.white);
+                Block(b, ink); GUI.Label(b, known ? c.what : c.what + "?", tiny);
+            }
+            Block(new Rect(head, 0, 2, tall), Color.white);
+        }
+
+        var type = e.GetTypeForControl(id);
+        if (free && type == EventType.MouseDown && e.button == 0 && new Rect(along.x, 0, area.width, tall).Contains(e.mousePosition))
+        {
+            var hit = cues.list.LastOrDefault(c => Chip(c).Contains(e.mousePosition));
+            GUIUtility.hotControl = id; chosen = hit; typed = null; moving = hit != null; moved = false;
+            if (hit == null) Go(e.mousePosition.x / wide);
+            else { grab = hit.at - e.mousePosition.x / wide; if (!Talking) Go(hit.at); Preview(hit); }
+            e.Use();
+        }
+        else if (GUIUtility.hotControl == id && type == EventType.MouseDrag)
+        {
+            double t = e.mousePosition.x / wide;
+            if (!moving) Go(t);
+            else if (chosen != null)
+            {
+                if (!moved) { undo.Push(cues.Write()); moved = true; }
+                chosen.at = Clamp(t + grab, 0, voice.Seconds); if (!Talking) cursor = chosen.at;
+            }
+            e.Use();
+        }
+        else if (GUIUtility.hotControl == id && type == EventType.MouseUp)
+        {
+            GUIUtility.hotControl = 0; if (moved && chosen != null) Changed(); moving = moved = false; e.Use();
+        }
+        GUI.EndScrollView();
+    }
+}

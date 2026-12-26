@@ -19,16 +19,16 @@ A drawn character copies your face and hands, plays poses and effects on key pre
 
 ## Avatar app (Unity)
 
-Webcam and mic in, talking character out, saved as a video file. The main one is a small blocky man with big springy poses. Eight gas-mask characters come with him, black and blood red. Swap them live while recording. Flat drawn art with real depth, so it turns with your head.
+Webcam and mic in, talking character out, saved as a video file. He is a small blocky man with big springy poses. Flat drawn art with real depth, so it turns with your head.
 
-Needs Unity 6000.3.10f1 and [ffmpeg](https://ffmpeg.org) on the PATH.
+Needs Unity 6000.3.6f1 and [ffmpeg](https://ffmpeg.org) on the PATH.
 
 1. `python unity/setup.py` once. It downloads the tracker plugin, the face and hand models and the lip sync tool.
 2. Open the `unity` folder in Unity and pick the menu **Studio > Build Avatar.exe**. The app lands in `unity/Builds`.
 3. Start `Avatar.exe`, relax your face, look at the camera and press **C**.
 4. Press **Record**, act, press **Stop**. The file lands in `Videos/Avatar`.
 
-### The blocky character (F9)
+### The blocky character
 
 Your face, head and hands move it. Keys play a pose on top; your lips keep moving.
 
@@ -72,13 +72,13 @@ Shapes, poses and moods are in `Blocky.cs`. Mask and goggles are for the charact
 | O | Broken halo on or off |
 | M | Headset on or off |
 
-They mix freely, work while recording, and are remembered next time. The gas-mask characters below keep their own.
+They mix freely, work while recording, and are remembered next time.
 
 ### Draw, read, watch, code, think, and the door (hold Ctrl)
 
 | Key | What he does, until you press it again |
 |---|---|
-| Ctrl D | Draws on an easel: himself, a rocket, a cat |
+| Ctrl D | Draws on an easel: his own ideas, or your drawing |
 | Ctrl R | Reads a book. Works at the desk too |
 | Ctrl W | Watches a film with popcorn. With a big picture up, he looks at it |
 | Ctrl C | Codes on a laptop at the desk. The code shows beside him |
@@ -91,7 +91,11 @@ From Hide, Ctrl P opens the door. Press the key that is on once more and he come
 The door is on the side where he stands: right, or left after Shift + Left arrow.
 While he is busy, his face still follows you, and your own hands win when the camera sees them.
 At the door one hand holds the door; the other one is yours.
-The drawings are in `Things.cs`. Code, thoughts and the cloud are in `Mind.cs`; change `PROGRAMS` and `THOUGHTS` there for your own words.
+
+**Your own drawings:** press **Open drawing folder** and put a picture in (PNG, JPG, WebP and more). Pick it under **What he draws**. He draws its lines one by one, then the colors come in. Dark lines on white work best.
+In a timeline, `my dog.png` is `does draw my dog`. An AI can also make up a drawing in its answer; **Paste from AI** puts it in the same folder.
+
+His own ideas are in `Things.cs`. Finding the lines in a picture is in `Drawings.cs`. Code, thoughts and the cloud are in `Mind.cs`; change `PROGRAMS` and `THOUGHTS` there for your own words.
 
 ### Music, mood swings and the social battery (hold Ctrl)
 
@@ -105,6 +109,11 @@ These go together with anything above.
 
 The battery fills fast while he hides (Ctrl H), and slowly while he draws, reads, codes or has music on.
 Set how long it lasts in the panel: 15 seconds to 10 minutes of talking.
+
+### Scenes
+
+Four places behind him: **Room**, **Bedroom** (night, books, a screen with code), **Street** (the city in the evening) and **Studio** (paintings, a video light). Pick one under **Background**, or switch between them on the timeline. They work wide and tall.
+Green screen and see-through hide the scenes. The drawings are in `Scenes.cs`.
 
 ### Wide or tall
 
@@ -161,7 +170,6 @@ Between those, his hands move along with the voice.
 
 Press **Open picture folder** and put pictures in (PNG, JPG, WebP and more). They come in the order of their file names.
 Left and right mean left and right in the video. The preview stops acting as a mirror while this matters.
-Pointing, counting and holding work with the blocky character. Standing and big pictures work with every character.
 
 ### YouTube pop-ups and sounds
 
@@ -193,26 +201,46 @@ The mouth can follow a voice file instead of the camera. It uses nine mouth shap
 Pose, mood and effect keys work while it talks. With a camera on, your head and hands still move the character.
 For better lips, add a `.txt` with the same name and the spoken words. For other languages, tick **The voice is not English**.
 
-### The gas-mask characters
+### Timeline: change what he does, and when
 
-| Key | Character | Key | Character |
-|---|---|---|---|
-| F1 | Hazard: spikes, goggles, twin filters | F5 | Reactor: red mohawk, hoses, tanks |
-| F2 | Warden: silver hair, armor vest | F6 | Off duty: mask on the neck |
-| F3 | Outbreak: hood, glowing goggles | F7 | Chrome: steel jaw, scope eye |
-| F4 | Grave: long hair, skull jaw | F8 | Nomad: tied hair, red scarf |
+Pick a voice file and a timeline opens under the picture. It is already filled in: poses, moods and things to do that fit your words.
 
-| Key | Switch | Key | Switch |
-|---|---|---|---|
-| M | Mask on, or hanging with the mouth free | N | Horns |
-| V | Goggles: up, down over the eyes, off | O | Broken halo |
-| H | Hood | T | Next character |
+| To do this | Do that |
+|---|---|
+| Watch it | **Space** plays and pauses |
+| Jump to a point | Click the wave |
+| Change something | Click its block, then pick another one below |
+| Move it | Drag the block |
+| Remove it | Click it, then **Delete** |
+| Add something | Jump to the point, then press **+ Mood**, **+ Does**, **+ Pose**... |
+| Take a change back | **Ctrl Z**, or **Undo** |
+| Make the video | **Record it** |
+| Let an AI do it | **Copy for AI**, paste it into a chat, copy the answer, **Paste from AI** |
 
-**Mix** in the panel takes head, mask and outfit from different characters. Moods (1 to 8), effects (Q W E R), hand signs (F), hands (G) and resting pose (C) are the same as in the browser version below.
+| Row | What goes in it | How long |
+|---|---|---|
+| Scene | Room, bedroom, street, studio | Until the next one |
+| Mood | Calm, joy, smug, rage, sad, shock, love, void | Until the next one |
+| Does | Overthink, code, draw, read, watch, gloomy, desk, typing, peek, hide | Until the next one. "Nothing" ends it |
+| Wear | Hood, horns, halo, headset, music, social battery: on or off | Until the next one |
+| Stand | Left, middle, right | Until the next one |
+| Pose, effect, popup, sound | All of the app's own | Once |
+| Bubble | A speech bubble with your own words | Once |
+
+- **Saved by itself** after every change, beside your voice file: `talk.wav` gets `talk.timeline.txt`. You can edit that file by hand too: one line each, like `0:12.40 mood joy`.
+- **Everything he can do**, explained for you and for an AI: [AI Guide](unity/Assets/Studio/Resources/AI%20Guide.md). With only a written script and no recording yet, give the AI that file.
+- Instead of a time you can write words from your voice: `@"my idea" pose idea`.
+- **Fill in again** starts over from your words. **Undo** brings your version back.
+- Words are found in English only. For other languages it fills in a few poses; add the rest yourself.
+- Poses, things to do and things to wear are for the blocky character. The rest works with every character.
+- To teach it more words for things to do, edit `SCENES` in `unity/Assets/Studio/Timeline.cs` and build again.
+
+### Good to know
+
+The app used to have eight gas-mask characters. They are switched off, but their drawings (`Looks.json`, `Character.cs`) are still in the project.
 
 See-through background saves a ProRes 4444 `.mov` (about 15 MB per second); the others save MP4.
 
-- **Change a drawing:** edit `unity/art/looks.html`, open it, press **Save Looks.json**, put the file in `unity/Assets/Studio/Resources`. How parts move is in `Character.cs`.
 - **Check:** menu **Studio > Run checks**.
 - **Tracker:** [MediaPipeUnityPlugin](https://github.com/homuler/MediaPipeUnityPlugin) (MIT).
 - **Lip sync:** [Rhubarb Lip Sync](https://github.com/DanielSWolf/rhubarb-lip-sync) (MIT) finds the mouth shapes. It runs on your computer; no sound is uploaded.

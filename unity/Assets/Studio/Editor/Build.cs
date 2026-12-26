@@ -98,6 +98,26 @@ public static class Build
         Assert(Gestures.Spans(v.cues, 2) is { Count: 1 } sp && sp[0] == (0.5, 2), "phrases");
         foreach (var r in Gestures.RULES) Assert(r.pose == "look" || Blocky.POSES.Any(p => p.name == r.pose), "gesture pose " + r.pose);
 
+        // Timeline: text and back, a typing mistake is kept, and all that is filled in exists
+        var line = Timeline.Parse("1:02.5 does code\n0:01.00 mood joy\nhello there\n12 bubble Two words: yes\n");
+        Assert(line.Write() == "0:01.00 mood joy\n0:12.00 bubble Two words: yes\n1:02.50 does code\nhello there\n" && Timeline.Parse(line.Write()).Write() == line.Write(), "timeline text");
+        var said = "so then my idea was good and my idea grew".Split(' ').Select((w, i) => (1.0 + i, w)).ToList();
+        Assert(Timeline.Parse("```\n@\"My idea\" pose Idea\n@\"was good\" mood joy\n@\u201cmy idea\u201d effect stars\n@\"ideas grew\" bubble Big\n@\"nowhere\" pose wave\n```", said).Write() == "0:02.95 pose idea\n0:04.95 mood joy\n0:07.95 effect stars\n0:09.95 bubble Big\n@\"nowhere\" pose wave\n", "timeline by words");
+        var ring = Enumerable.Range(0, 100 * 100).SelectMany(i => { byte c = (byte)(Math.Abs(Math.Sqrt(Math.Pow(i % 100 - 50, 2) + Math.Pow(i / 100 - 50, 2)) - 30) < 2 ? 0 : 255); return new[] { c, c, c, (byte)255 }; }).ToArray();
+        Assert(Drawings.Crop(ring, 100, 100) is { w: > 66 and < 76, h: > 66 and < 76 }, "empty space is cut off");
+        var round = new Drawing(Drawings.Trace(ring, 100, 100)); double around = 2 * Math.PI * 30 * 1.56; // one ring, as long as it should be
+        Assert(round.lines.Length == 1 && round.long_ > around * 0.93 && round.long_ < around * 1.1, $"a ring is traced: {round.lines.Length} lines, {round.long_:0} of {around:0}");
+        Assert(Drawings.Read("0,0 100,100 / #ff0000 0,0 50,0 50,50") is { lines: { Length: 2 } } two && two.lines[1].Length == 4 && two.fills[0] == null && two.fills[1] == Color.red && Drawings.Read("hello") == null, "a drawing from text");
+        string guide = Resources.Load<TextAsset>("AI Guide").text; // the guide names everything there is
+        foreach (var n in Scenes.NAMES.Concat(Character.MOOD_NAMES).Concat(Timeline.DOES).Concat(Blocky.IDEAS.Select(d => "draw " + d.name)).Concat(Timeline.WEAR).Concat(Timeline.STAND).Concat(Blocky.POSES.Select(p => p.name)).Concat(Resources.LoadAll<ParticleSystem>("Effects").Select(p => p.name.Substring(2))).Concat(Cards.KEYS.Select(k => k.name).Where(k => k != "bubble")).Concat(Sounds.KEYS.Select(k => k.name)))
+            Assert(guide.Contains("`" + n + "`"), "the AI guide misses " + n);
+        Assert(line.At("mood", 0.5) == null && line.At("mood", 30) == "joy" && line.At("does", 62.5) == "code", "timeline at a time");
+        Assert(Timeline.Clock(59.999) == "1:00.00", "timeline clock");
+        var filled = Timeline.Fill("i was coding and coding was amazing now i am sad".Split(' ').Select((w, i) => (1.0 + i, w)).ToList(), new(), 2.5, 60);
+        Assert(string.Join(",", filled.list.Where(c => c.kind != "pose").Select(c => $"{c.kind} {c.what}")) == "does code,mood joy,mood sad,does nothing,mood calm", "timeline filled in: " + filled.Write());
+        foreach (var c in filled.list) Assert(c.kind == "mood" ? Character.MOODS.ContainsKey(c.what) : c.kind == "does" ? Timeline.DOES.Contains(c.what) : Blocky.POSES.Any(p => p.name == c.what), "timeline name " + c.what);
+        foreach (var d in Blocky.DOINGS) Assert(Timeline.DOES.Contains(d.name), "timeline misses " + d.name);
+
         foreach (var n in Blocky.PROPS) Assert(n is "desk" or "typing" || Blocky.POSES.Any(p => p.name == n), "prop " + n);
 
         // Sounds: all there, loud enough, no clipping. Words: cut at spaces only.

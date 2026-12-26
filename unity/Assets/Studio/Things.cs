@@ -12,7 +12,9 @@ public partial class Blocky
     public string Doing; // one of DOINGS or nothing; stays until switched off
     public bool Headset;
     public double LookX, LookY; // where the thing he watches is, -1..1
-    double headK, drawK, readK, watchK, sketch, held; int easel = 1, doodle; bool drawing;
+    double headK, drawK, readK, watchK, sketch, held, spent; int easel = 1, doodle; bool drawing;
+    Drawing own; public Drawing Own { set { if (own == value) return; own = value; sketch = held = spent = 0; } } // draw this one and leave it on the easel; null: his own ideas, one after the other
+    Drawing Sheet => own ?? IDEAS[doodle].it;
     public double Shift => -easel * (85 * Clamp(drawK) + 58 * Clamp(codeK)); // he makes room for the easel
     public double Room4 => codeK > 0.1 ? 630 : drawK > 0.1 || thinkK > 0.1 ? 560 : 0; // width he needs in a tall video
     const double EASEL_X = 250, EASEL_Y = 34;
@@ -25,11 +27,13 @@ public partial class Blocky
         drawK = Math.Max(0, Spring("draw", Doing == "draw" && easel == side ? 1 : 0, 150, 20));
         readK = Math.Max(0, Spring("read", Doing == "read" && Held == null ? 1 : 0, 210, 19));
         watchK = Math.Max(0, Spring("watch", Doing == "watch" && Held == null ? 1 : 0, 210, 19));
-        if (drawK < 0.05) { sketch = held = 0; }
-        else if (drawing && drawK > 0.9)
+        if (drawK < 0.05) { sketch = held = spent = 0; }
+        else if (drawK > 0.9)
         {
-            if (sketch < Length(DOODLES[doodle])) sketch += dt * 130;
-            else if ((held += dt) > 2.2) { held = sketch = 0; doodle = (doodle + 1) % DOODLES.Length; } // a fresh sheet
+            double whole = Length(Sheet.lines);
+            spent += dt;
+            if (sketch < whole) { double pace = Math.Max(130, whole / 6); if (drawing) sketch += dt * Math.Clamp((whole - sketch) / Math.Max(0.5, whole / pace - spent), pace, pace * 2.5); } // a full sheet takes 6 seconds; after a pose he hurries
+            else if ((held += dt) > 2.2 && own == null) { held = sketch = spent = 0; doodle = (doodle + 1) % DOODLES.Length; } // a fresh sheet
         }
     }
 
@@ -48,7 +52,8 @@ public partial class Blocky
     // Where a free hand goes while he is busy; null: nothing to do for it.
     Arm BusyArm(int d)
     {
-        if (Doing == "draw" && d == easel) { V tip = Sketch(null, DOODLES[doodle], sketch); return A(d * (EASEL_X - 52) + tip.x, EASEL_Y + 68 + tip.y, "pencil", 0, true); }
+        if (Doing == "draw" && d == easel && (own == null || held < 0.2)) { // done: the hand goes away, so you can see it
+            V tip = Sketch(null, Sheet.lines, sketch); return A(d * (EASEL_X - 52) + tip.x, EASEL_Y + 68 + tip.y, "pencil", 0, true); }
         if (Doing == "read") return A(d * 82, 226, "fist", d * -0.35, true);
         if (Doing == "overthink") return Storm ? A(d * 112, 34, "open", d * 0.25, true) : d > 0 ? A(40, 120, "fist", -0.6, true) : null; // chin in hand; then both hands to the head
         if (Doing != "watch") return null;
@@ -88,7 +93,10 @@ public partial class Blocky
             Fill(Pts(-84, -94, 96, -94, 96, 104, -84, 104), new Color(0.1f, 0, 0.04f, 0.35f), 6);
             Fill(Pts(-92, -100, 92, -100, 92, 98, -92, 98), WOOD, 5); Fill(Pts(-84, -92, 84, -92, 84, 90, -84, 90), "#fbf3ea", 3);
             Fill(Pts(-100, 92, 100, 92, 100, 108, -100, 108), WOOD_D, 4);
-            Sketch(pen, DOODLES[doodle], sketch);
+            var sheet = Sheet; double wash = Clamp(held / 1.2); // the colors come in when the lines are done
+            if (wash > 0 && sheet.color != null && hold <= 0.02) { pen.Alpha = wash; pen.Image(sheet.color, -sheet.w / 2, -1 - sheet.h / 2, sheet.w, sheet.h); pen.Alpha = 1; } // not while he holds up a picture: the pen has only one
+            if (wash > 0 && sheet.fills != null) for (int i = 0; i < sheet.lines.Length; i++) if (sheet.fills[i] is { } c) { pen.M(sheet.lines[i][0]); foreach (var p in sheet.lines[i].Skip(1)) pen.L(p); pen.Z(); pen.Fill(Character.With(c, wash)); }
+            Sketch(pen, sheet.lines, sketch, sheet.width);
             pen.Restore();
         }
         if (readK > 0.02)
@@ -118,7 +126,7 @@ public partial class Blocky
     Color Film { get { if (codeK > watchK) return new Color(0.55f, 0.8f, 1, (float)((0.7 + 0.08 * Math.Sin(clock * 3)) * Clamp(codeK))); int i = (int)(clock * 2.3) % 6; var c = new[] { "#7fb4ff", "#b7e3ff", "#6f8cff", "#d6b8ff", "#8fe0ff", "#5f7dff" }[i]; return Character.With(((Brush)c).a, (0.75 + 0.25 * Math.Sin(clock * 11)) * Clamp(watchK)); } }
 
     // Draws the first `upTo` units of the lines (pen may be null) and says where the pencil is.
-    static V Sketch(Pen pen, V[][] lines, double upTo)
+    static V Sketch(Pen pen, V[][] lines, double upTo, double width = 5)
     {
         V at = lines[0][0];
         foreach (var line in lines)
@@ -132,7 +140,7 @@ public partial class Blocky
                 double l = Math.Max(Far(at, line[i]), 1e-6), k = Math.Min(1, upTo / l); end = k < 1; upTo -= l;
                 at = (Mix(at.x, line[i].x, k), Mix(at.y, line[i].y, k)); pen?.L(at);
             }
-            pen?.Stroke("#2a1a28", 5);
+            pen?.Stroke("#2a1a28", width);
             if (end) return at;
         }
         return at;
@@ -148,6 +156,8 @@ public partial class Blocky
             Close(Star(-58, -46, 14)), Close(Star(58, -20, 11)) },
         new[] { Pts(-44, 8, -46, -56, -22, -36, 22, -36, 46, -56, 44, 8, 26, 38, -26, 38, -44, 8), Pts(-20, -12, -20, 0), Pts(20, -12, 20, 0), Close(Pts(-6, 10, 6, 10, 0, 17)), Pts(-14, 26, 0, 18, 14, 26), Pts(-30, 12, -62, 6), Pts(-30, 20, -60, 26), Pts(30, 12, 62, 6), Pts(30, 20, 60, 26) }, // cat
     };
+
+    public static readonly (string name, Drawing it)[] IDEAS = new[] { "me", "rocket", "cat" }.Select((n, i) => (n, new Drawing(DOODLES[i]))).ToArray(); // his own ones
 
     // ---------- the door ----------
     public enum Spot { Stage, Peek, Hide }

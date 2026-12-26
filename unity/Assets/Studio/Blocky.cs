@@ -89,7 +89,8 @@ public partial class Blocky
     double age = 99, step, clock, markAge;
     string mark;
     double zoomShare = 1, poseOpen;
-    public void Play(string name, double zoom = 1) { pose = POSES.First(p => p.name == name).pose; age = 0; zoomShare = zoom; }
+    public void Play(string name, double zoom = 1, double from = 0) { pose = POSES.First(p => p.name == name).pose; age = from; zoomShare = zoom; }
+    public void Still() { age = 99; sketch = held = spent = 0; } // no pose, a fresh sheet
     public bool TalkL, TalkR; // hands that move along with the voice
     public double Loud;
 
@@ -172,7 +173,7 @@ public partial class Blocky
             Arm rest = !Desk ? A(d * 118, 236, "fist") : typing ? A(d * 47, 196 - 15 * at * Math.Max(0, Math.Sin(beat) * d), "fist", d * -0.25, true) : A(d * 104, 198, "fist", d * -0.2, true);
             rest = Held != null ? rest : BusyArm(d) ?? rest;
             bool live = to == null && !(typing && track.up < 0.9) && track.up > 0.4 && track.pts != null;
-            Arm goal = to ?? (p.L == null && p.R == null && (d < 0 ? TalkL : TalkR) ? A(d * (146 + Loud * 14), 176 - Loud * 44, "open", d * (0.75 - Loud * 0.25), true) : rest); double flip = goal.flip;
+            Arm goal = to ?? (p.L == null && p.R == null && (d < 0 ? TalkL : TalkR) && rest.kind != "pencil" ? A(d * (146 + Loud * 14), 176 - Loud * 44, "open", d * (0.75 - Loud * 0.25), true) : rest); double flip = goal.flip;
             if (live)
             {
                 var q = track.pts;
@@ -214,10 +215,10 @@ public partial class Blocky
         pen.Restore();
     }
 
-    public static void Room(Pen pen, int w, int h, Color rgb, double t, double yaw)
+    public static void Room(Pen pen, int w, int h, Color rgb, double t, double yaw, double off = 0)
     {
         double k = h / 1080.0, wide = w / k, o = t * 22 % 240;
-        pen.SetTransform(k, 0, 0);
+        pen.SetTransform(k, off, 0);
         pen.Rect(0, 0, wide, 1080); pen.Fill(Dim(rgb, 0.66));
         for (int y = -2; y < 11; y++) for (int x = -3; x < wide / 120 + 2; x++) if (((x + y) & 1) == 0) { pen.Rect(x * 120 + o - yaw * 30, y * 120 + o, 120, 120); pen.Fill(Dim(rgb, 0.74)); }
         var dark = Dim(rgb, 0.12);
