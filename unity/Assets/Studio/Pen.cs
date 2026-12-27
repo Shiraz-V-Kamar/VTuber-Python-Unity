@@ -39,7 +39,7 @@ public class Pen : IDisposable
     struct Vert { public Vector2 pos, uv; public Color col; }
     struct Op { public int pass, start, count; public bool clip; }
     struct State { public double a, b, c, d, e, f, alpha; public bool add, clip; }
-    const int FILL = 0, STROKE = 1, COVER = 2, SOFT = 4, CLIP = 6, UNCLIP = 7, TEXT = 8, IMAGE = 9; // passes of Pen.shader; +1 = add light
+    const int FILL = 0, STROKE = 1, COVER = 2, SOFT = 4, CLIP = 6, UNCLIP = 7, TEXT = 8, IMAGE = 9, FIRE = 10; // passes of Pen.shader; +1 = add light
 
     Vert[] verts = new Vert[1 << 17];
     int count;
@@ -65,7 +65,7 @@ public class Pen : IDisposable
     public void Begin(int w, int h)
     {
         Width = w; Height = h; count = 0; ops.Clear(); saved.Clear();
-        s = new State { a = 1, d = 1, alpha = 1 }; Butt = false; Dash = null;
+        s = new State { a = 1, d = 1, alpha = 1 }; Butt = Loud = false; Dash = null;
     }
 
     public void End(RenderTexture target, Color clear, bool over = false) // over: draw on top of what is there
@@ -77,7 +77,7 @@ public class Pen : IDisposable
         cmd.ClearRenderTarget(true, !over, clear);
         cmd.SetGlobalBuffer("_Verts", buffer);
         if (picture != null) cmd.SetGlobalTexture("_Picture", picture);
-        if (font != null) cmd.SetGlobalTexture("_Letters", font.material.mainTexture);
+        cmd.SetGlobalTexture("_Letters", Type.material.mainTexture);
         cmd.SetGlobalVector("_Size", new Vector4(Width, Height));
         foreach (var o in ops)
         {
@@ -153,8 +153,9 @@ public class Pen : IDisposable
 
     // ---------- text ----------
     const int INK = 64; // letter size in the font picture
-    static Font font;
-    static Font Type => font != null ? font : font = Font.CreateDynamicFontFromOSFont(new[] { "Segoe UI", "Arial" }, INK);
+    static Font font, big;
+    public bool Loud; // the heavy letters; one kind per picture, set it before the first Text
+    Font Type => Loud ? big != null ? big : big = Font.CreateDynamicFontFromOSFont(new[] { "Impact", "Arial Black", "Arial" }, INK) : font != null ? font : font = Font.CreateDynamicFontFromOSFont(new[] { "Segoe UI", "Arial" }, INK);
     public void Ready(string all) => Type.RequestCharactersInTexture(all, INK, FontStyle.Bold); // before the first Text of a picture: new letters may move the old ones
     public double Wide(string t, double size)
     {
@@ -183,6 +184,14 @@ public class Pen : IDisposable
         picture = t; int at = count; var c = new Color(1, 1, 1, (float)s.alpha);
         Quad(T((x, y)), T((x + w, y)), T((x + w, y + h)), T((x, y + h)), c);
         for (int i = at; i < count; i++) { int k = (i - at) switch { 0 or 3 => 0, 1 => 1, 2 or 4 => 2, _ => 3 }; verts[i].uv = new Vector2(k is 1 or 2 ? 1 : 0, k >= 2 ? 1 : 0); }
+        Op_(IMAGE, at);
+    }
+
+    // Four corners cut out of another drawing of the same size: each spot shows what is at that spot there, moved by "by".
+    public void Cutout(Texture t, V a, V b, V c, V d, V by)
+    {
+        picture = t; int at = count; Quad(T(a), T(b), T(c), T(d), Color.white);
+        for (int i = at; i < count; i++) verts[i].uv = new Vector2((verts[i].pos.x - (float)by.x) / Width, 1 - (verts[i].pos.y - (float)by.y) / Height);
         Op_(IMAGE, at);
     }
 
@@ -217,6 +226,22 @@ public class Pen : IDisposable
         Quad(T((o.x - r, o.y - r)), T((o.x + r, o.y - r)), T((o.x + r, o.y + r)), T((o.x - r, o.y + r)), c);
         for (int i = at; i < count; i++) { int k = (i - at) switch { 0 or 3 => 0, 1 => 1, 2 or 4 => 2, _ => 3 }; verts[i].uv = new Vector2(k is 1 or 2 ? 1 : -1, k >= 2 ? 1 : -1); }
         Op_(s.add ? SOFT + 1 : SOFT, at);
+    }
+
+    // Fire that burns by itself, see "fire" in Pen.shader. foot: middle of its foot; one: size of one tongue; half, high: its size in tongues; lean: how far the top blows to the side.
+    public void Flames(V foot, double one, double half, double high, double t, double lean = 0) => Fire(foot, one, half * 1.02, -0.8, high * 1.35, half, high, t, lean);
+    // The same round a head, with a tall tip. r: from the middle of the head to its edge.
+    public void Mane(V o, double r, double high, double t, double lean = 0) => Fire(o, r, 2.6, -2.1, high * 1.2, -1, high, t, lean);
+    void Fire(V o, double one, double side, double low, double top, double half, double high, double t, double lean)
+    {
+        if (one <= 0 || high < 0.05) return;
+        V P(double x, double y) => T((o.x + x * one + lean * Math.Max(0, y) / high, o.y - y * one)); var c = new Color((float)(t % 600), (float)half, (float)high, (float)s.alpha); int at = count;
+        foreach (var (y0, y1) in new[] { (low, 0.0), (0.0, top) })
+        {
+            int i = count; Quad(P(-side, y1), P(side, y1), P(side, y0), P(-side, y0), c);
+            verts[i].uv = verts[i + 3].uv = new Vector2(-(float)side, (float)y1); verts[i + 1].uv = new Vector2((float)side, (float)y1); verts[i + 2].uv = verts[i + 4].uv = new Vector2((float)side, (float)y0); verts[i + 5].uv = new Vector2(-(float)side, (float)y0);
+        }
+        Op_(FIRE, at);
     }
 
     // Round fade of three colors that also fills everything outside.

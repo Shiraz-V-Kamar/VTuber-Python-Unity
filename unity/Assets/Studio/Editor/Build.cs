@@ -109,8 +109,9 @@ public static class Build
         Assert(round.lines.Length == 1 && round.long_ > around * 0.93 && round.long_ < around * 1.1, $"a ring is traced: {round.lines.Length} lines, {round.long_:0} of {around:0}");
         Assert(Drawings.Read("0,0 100,100 / #ff0000 0,0 50,0 50,50") is { lines: { Length: 2 } } two && two.lines[1].Length == 4 && two.fills[0] == null && two.fills[1] == Color.red && Drawings.Read("hello") == null, "a drawing from text");
         string guide = Resources.Load<TextAsset>("AI Guide").text; // the guide names everything there is
-        foreach (var n in Scenes.NAMES.Concat(Character.MOOD_NAMES).Concat(Timeline.DOES).Concat(Blocky.IDEAS.Select(d => "draw " + d.name)).Concat(Timeline.WEAR).Concat(Timeline.STAND).Concat(Blocky.POSES.Select(p => p.name)).Concat(Resources.LoadAll<ParticleSystem>("Effects").Select(p => p.name.Substring(2))).Concat(Cards.KEYS.Select(k => k.name).Where(k => k != "bubble")).Concat(Sounds.KEYS.Select(k => k.name)))
+        foreach (var n in Scenes.NAMES.Concat(Moments.ALL.Select(m => m.name).Where(m => m != "shout")).Concat(Moments.SHOUTS).Concat(Moments.SEALS).Concat(Character.MOOD_NAMES).Concat(Timeline.DOES).Concat(Blocky.IDEAS.Select(d => "draw " + d.name)).Concat(Timeline.WEAR).Concat(Timeline.STAND).Concat(Blocky.POSES.Select(p => p.name)).Concat(Resources.LoadAll<ParticleSystem>("Effects").Select(p => p.name.Substring(2))).Concat(Cards.KEYS.Select(k => k.name).Where(k => k != "bubble")).Concat(Sounds.KEYS.Select(k => k.name)))
             Assert(guide.Contains("`" + n + "`"), "the AI guide misses " + n);
+        Assert(Moments.Known("shout wow") && Moments.Word("shout wow") == "WOW" && !Moments.Known("shout") && !Moments.Known("shout ") && !Moments.Known("shout one that is too long") && Moments.Known("cut in"), "anime moments");
         Assert(line.At("mood", 0.5) == null && line.At("mood", 30) == "joy" && line.At("does", 62.5) == "code", "timeline at a time");
         Assert(Timeline.Clock(59.999) == "1:00.00", "timeline clock");
         var filled = Timeline.Fill("i was coding and coding was amazing now i am sad".Split(' ').Select((w, i) => (1.0 + i, w)).ToList(), new(), 2.5, 60);
@@ -118,13 +119,14 @@ public static class Build
         foreach (var c in filled.list) Assert(c.kind == "mood" ? Character.MOODS.ContainsKey(c.what) : c.kind == "does" ? Timeline.DOES.Contains(c.what) : Blocky.POSES.Any(p => p.name == c.what), "timeline name " + c.what);
         foreach (var d in Blocky.DOINGS) Assert(Timeline.DOES.Contains(d.name), "timeline misses " + d.name);
 
+        foreach (var n in Blocky.NINJA) Assert(Blocky.POSES.Any(p => p.name == n), "ninja " + n);
         foreach (var n in Blocky.PROPS) Assert(n is "desk" or "typing" || Blocky.POSES.Any(p => p.name == n), "prop " + n);
 
         // Sounds: all there, loud enough, no clipping. Words: cut at spaces only.
         var noises = Sounds.Built();
         foreach (var (name, s) in noises) { float peak = s.Max(x => Math.Abs(x)); Assert(peak > 0.5f && peak <= 0.81f && Math.Abs(s[^1]) < 0.05f, "sound " + name); }
         foreach (var n in Sounds.KEYS.Select(k => k.name).Concat(Sounds.FOR.Values)) Assert(noises.ContainsKey(n), "no sound " + n);
-        foreach (var n in Sounds.FOR.Keys) Assert(Blocky.PROPS.Contains(n) || Blocky.POSES.Any(p => p.name == n) || Resources.LoadAll<ParticleSystem>("Effects").Any(p => p.name.EndsWith(" " + n)) || "lightning glitch burst punch".Contains(n), "sound for nothing: " + n);
+        foreach (var n in Sounds.FOR.Keys) Assert(Blocky.PROPS.Contains(n) || Blocky.POSES.Any(p => p.name == n) || Resources.LoadAll<ParticleSystem>("Effects").Any(p => p.name.EndsWith(" " + n)) || "lightning glitch burst punch".Contains(n) || n == "clan" || Moments.ALL.Any(m => m.name == n), "sound for nothing: " + n);
         Assert(string.Join("|", Cards.Wrap("one two  three extraordinarily", 8, t => t.Length)) == "one two|three|extraordinarily", "wrap");
 
         // The blocky one: hand shapes, and keys that do not clash

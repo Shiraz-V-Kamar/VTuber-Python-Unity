@@ -46,9 +46,10 @@ One line = **when**, then **kind**, then **name**.
 
 - About one pose every 3 to 6 seconds. A pose lasts 2 to 5 seconds.
 - Give each `does` at least 4 seconds. `overthink` needs about 8, `draw` and `code` look best with 8 or more.
-- Change the scene only when the story moves on, and keep each one at least 5 seconds. One to three scenes are enough for a minute.
+- Change the scene only when the story moves on, and keep each one at least 5 seconds. One to three places are enough for a minute. An anime background may be shorter: 3 seconds or more.
 - Change the mood only when the feeling changes, every 5 to 20 seconds.
-- At most one effect every 8 seconds, at the strongest words. Keep `lightning`, `glitch`, `punch` and `burst` for one or two big moments.
+- At most one effect every 8 seconds, at the strongest words. Keep `lightning`, `glitch`, `punch`, `burst`, `impact`, `cut in` and `shout` for a few big moments.
+- `impact` flashes: use it at most once every 10 seconds.
 - `popup subscribe` once, near the end or when it is said.
 - Start with `pose wave` for a hello. End with `does nothing` and `pose wave` or `pose bow`.
 - During `hide` nobody sees him: poses and moods are wasted there.
@@ -60,9 +61,22 @@ One line = **when**, then **kind**, then **name**.
 | Name | What you see | Fits |
 |---|---|---|
 | `room` | A red pattern that moves slowly. No real place | Talking to the viewer, jokes, strong feelings |
-| `bedroom` | His room at night: moon, books, bed, a screen with code, small lights | Home, night, coding, overthinking, reading |
-| `street` | The city in the evening: houses with lit windows, lamps, clouds | Outside, people, going somewhere, being alone |
-| `studio` | A bright studio: paintings, paint, a video light, a big window | Drawing, making videos, new ideas, good endings |
+| `bedroom` | His room at night: moon, books, a corner desk with his PC, a mattress with a red blanket. His black cat visits by itself and naps there | Home, night, coding, overthinking, reading |
+| `studio` | A studio in the evening: paintings, paint, a video light, a big window | Drawing, making videos, new ideas, good endings |
+
+**Anime backgrounds.** Not real places: they show a feeling. Use them for a few seconds, then go back.
+
+| Name | What you see | Fits |
+|---|---|---|
+| `speed lines` | Streaks rush sideways behind him | Hype, going fast, "let's go" |
+| `power up` | Tall flames of energy round him, streaks and stones rise | Motivation, rage, getting stronger |
+| `dark aura` | Purple dark, wavy lines creep up | Dread, overthinking, a dark plan |
+| `sparkle dream` | Soft pastel, big round lights, sparkles | Joy, love, "so beautiful" |
+| `sun rays` | Wide rays turn slowly, a big sun behind his head | Heroic moments, announcements, "ta-da" |
+| `comic dots` | Yellow with big red comic dots | Jokes, reactions, fun facts |
+| `waves` | The old Japanese wave pattern in blue | Calm strength, focus, water jutsu |
+| `red moon` | A huge red moon, curved roofs, bamboo, falling petals | Ninja scenes, secrets, a duel |
+| `thunder` | Dark clouds, rain and bolts | Danger, `mood zapped`, lightning jutsu |
 
 A new scene slides in. Without a `scene` line, the background picked in the app stays.
 
@@ -73,11 +87,15 @@ A new scene slides in. Without a `scene` line, the background picked in the app 
 | `calm` | Neutral | Explaining, normal talk |
 | `joy` | Happy eyes, stars | Good news, success |
 | `smug` | Half-closed eyes, one brow up | Showing off, sarcasm |
-| `rage` | Angry eyes, fire | Bugs, things he hates |
+| `rage` | Angry eyes, flames behind him | Bugs, things he hates |
 | `sad` | Sad eyes, rain | Failure, missing someone |
 | `shock` | Wide eyes | Surprise |
 | `love` | Heart eyes, hearts | Something he adores |
 | `void` | Black empty eyes | Burned out, dark jokes |
+| `inferno` | **Super anger.** His head turns into a burning skull, he wears a black leather jacket with a chain, flames behind him | The one thing that makes him explode |
+| `zapped` | **Super shock.** Electricity: you see his bones, about twice a second | A crazy price, a terrible bug, very bad news |
+
+`inferno` and `zapped` are strong: 3 to 6 seconds, once or twice in a video. Then `mood calm`. `zapped` flashes, so keep it short.
 
 ## does: what he is busy with
 
@@ -124,6 +142,10 @@ drawing house: #f0b45c 20,45 80,45 80,90 20,90 / #e4576b 12,45 50,12 88,45 / #8f
 | `halo on` / `halo off` | A broken halo: innocent, or pretending to be |
 | `headset on` / `headset off` | Headphones: gaming, focus |
 | `music on` / `music off` | Headphones, nodding and music notes. No song is played |
+| `headband on` / `headband off` | Ninja headband with a metal plate and his village sign |
+| `ninja mask on` / `ninja mask off` | Cloth over nose and mouth |
+| `fox mask on` / `fox mask off` | White fox mask |
+| `oni mask on` / `oni mask off` | Red demon mask with horns and fangs |
 | `battery on` / `battery off` | A social battery beside him. Talking drains it. When it is empty his hood goes up. It fills while he hides |
 
 ## pose: a gesture, once
@@ -140,6 +162,10 @@ drawing house: #f0b45c 20,45 80,45 80,90 20,90 / #e4576b 12,45 50,12 88,45 / #8f
 | Counting | `one`, `two`, `three` |
 | Things | `coffee` (drinks), `phone` (looks at it) |
 | Other | `stop` (stop hand), `nap` |
+| Ninja | `hand signs` (fast), `kunai` (holds the knife ready), `shuriken` (throws three) |
+| Jutsu, 4 to 5 seconds | `fireball`, `lightning hand`, `wind ball`, `water wave`, `clones` (four copies of him, two in a tall video), `log swap` (he is gone, a log stands there), `earth wall` (slabs of rock shoot up behind him), `shadow bind` (his shadow ties up a straw dummy), `ice spikes` (crystals burst out of the ground) |
+
+Every jutsu starts with hand signs by itself: do not write `hand signs` before it. Leave 5 seconds without another pose. He wears only one mask at a time; `wear fox mask on` takes the other one off.
 
 ## stand: where he is
 
@@ -153,6 +179,12 @@ drawing house: #f0b45c 20,45 80,45 80,90 20,90 / #e4576b 12,45 50,12 88,45 / #8f
 | Feeling | `hearts`, `petals`, `music`, `rain`, `snow` |
 | Power | `fire`, `bolts`, `lightning`, `burst` (shadow burst) |
 | Tricks | `poof` (smoke), `glitch`, `punch` (quick zoom) |
+| Anime | `focus lines` (sharp lines point at his face), `impact` (a short black and white hit), `cut in` (a strip with his eyes slides across), `eye glint` (it gets dark, a light runs over his eyes) |
+| Company | `cat` (his small black cat walks in, sits beside him for 8 seconds, looks at him and leaves; 14 seconds in all) |
+| Big word behind him | `shout bam`, `shout doom`, `shout what`, `shout no`, or `shout ` + any word of up to 12 letters |
+| Naruto village sign behind him, also on his headband from then on | `clan leaf`, `clan sand`, `clan mist`, `clan cloud`, `clan stone`, `clan sound` |
+
+Good pairs: `scene red moon` + `wear headband on` + `pose fireball`. `mood inferno` + `scene power up`. `mood zapped` + `scene thunder`. `pose shock` + `effect focus lines`. `pose cool` + `effect eye glint`. `mood rage` + `scene power up`. `pose angry` + `effect cut in`.
 
 ## popup: on top of the video
 
@@ -193,5 +225,5 @@ He says: *"Hey, welcome back. Last night I was overthinking again. So I opened m
 
 ## Cannot do (yet)
 
-- Only the four scenes above, and no second character. With green screen or see-through picked in the app, scenes are not shown. For stories with more places and characters there is **Comic Studio** in the project `Unity-Video-Creator-Help`. It uses its own script sheet, `Scripts/My Script.txt`; the lines from here do not work there.
+- Only the scenes above, and no second character. With green screen or see-through picked in the app, scenes are not shown. For stories with more places and characters there is **Comic Studio** in the project `Unity-Video-Creator-Help`. It uses its own script sheet, `Scripts/My Script.txt`; the lines from here do not work there.
 - Holding up or showing a picture, mood swings and the zoom are keys and buttons in the app, not lines in this script.

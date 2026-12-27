@@ -9,7 +9,7 @@ Shader "Studio/Post"
         #include "UnityCG.cginc"
         sampler2D _MainTex;
         float4 _Strips[16]; // top, height, shift (0..1 of the picture)
-        int _Count, _Solid;
+        int _Count, _Solid, _Impact, _Key; // _Impact: 1 black and white, 2 swapped; _Key: leave the green screen green
         ENDCG
         Pass {
             CGPROGRAM
@@ -26,7 +26,10 @@ Shader "Studio/Post"
                     if (x >= 0 && x <= 1) uv.x = x;
                     else if (!_Solid) return 0;
                 }
-                return tex2Dlod(_MainTex, float4(uv, 0, 0));
+                float4 c = tex2Dlod(_MainTex, float4(uv, 0, 0));
+                if (_Impact == 0 || (_Key && c.g > 0.8 && c.r < 0.2 && c.b < 0.2)) return c;
+                float ink = smoothstep(0.33, 0.345, dot(c.rgb, float3(0.3, 0.59, 0.11)) / max(c.a, 0.004));
+                return float4((_Impact == 2 ? 1 - ink : ink).xxx * c.a, c.a);
             }
             ENDCG
         }

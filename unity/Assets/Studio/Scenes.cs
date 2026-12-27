@@ -4,12 +4,14 @@
 using System;
 using UnityEngine;
 
-public static class Scenes
+public static partial class Scenes // the anime ones are in Anime.cs
 {
-    public static readonly string[] NAMES = { "room", "bedroom", "street", "studio" };
+    public static readonly string[] NAMES = { "room", "bedroom", "studio", "speed lines", "power up", "dark aura", "sparkle dream", "sun rays", "comic dots", "waves", "red moon", "thunder" };
     const double FLOOR = 770;
 
     static Pen pen; static double wide, mid, t, turn; static bool tall; static Color accent;
+
+    public const double NAP = 18; public static double Nap = -1; // the cat on his bed: seconds since it came, below 0 = not there
 
     // off: pixels to the side, while it slides in
     public static void Draw(Pen to, string name, int w, int h, Color rgb, double time, double yaw, double off)
@@ -17,7 +19,8 @@ public static class Scenes
         if (name == "room") { Blocky.Room(to, w, h, rgb, time, yaw, off); return; }
         double k = h / 1080.0; pen = to; wide = w / k; mid = wide / 2; tall = wide < 1080; t = time; turn = -yaw * 26; accent = rgb;
         pen.SetTransform(k, off, 0);
-        if (name == "bedroom") Bedroom(); else if (name == "street") Street(); else Studio();
+        if (name is "bedroom" or "studio") turn = 0; // real rooms stand still when he turns his head
+        switch (name) { case "bedroom": Bedroom(); break; case "studio": Studio(); break; case "speed lines": SpeedLines(); break; case "power up": PowerUp(); break; case "dark aura": DarkAura(); break; case "sparkle dream": SparkleDream(); break; case "sun rays": SunRays(); break; case "comic dots": ComicDots(); break; case "waves": Waves(); break; case "red moon": RedMoon(); break; case "thunder": Thunder(); break; }
     }
 
     static void Box(double x, double y, double w, double h, Brush c) { pen.Rect(x, y, w, h); pen.Fill(c); }
@@ -32,88 +35,71 @@ public static class Scenes
     static void Edge(Color dark, float strong) => pen.Radial((mid, 540), 380, 1200, Character.With(dark, 0), Character.With(dark, strong * 0.2f), Character.With(dark, strong)); // darker to the corners
     static Color Lit(double k) => new(accent.r * (float)k, accent.g * (float)k, accent.b * (float)k);
 
-    // ---------- his room at night: window, books, a screen with code ----------
+    // ---------- his room at night: window, posters, a corner desk with his PC, a mattress on the floor ----------
     static void Bedroom()
     {
-        Box(0, 0, wide, FLOOR, "#6a64a0");
-        for (int i = 0; i * 120 < wide; i++) if (i % 2 == 0) Box(i * 120, 0, 120, FLOOR, "#66609a");
-        Floor("#7a5566", "#6b4959"); Box(0, FLOOR - 16, wide, 18, "#4d4880");
-        pen.Ellipse((mid, tall ? 900 : 960), tall ? 270 : 470, 62); pen.Fill(Lit(0.62)); pen.Ellipse((mid, tall ? 900 : 960), tall ? 235 : 420, 48); pen.Fill(Lit(0.74));
+        const string BLACK = "#1c1a24", DARK = "#2a2733", GREY = "#4b4757"; Brush red = Lit(0.78), deep = Lit(0.5);
+        Box(0, 0, wide, FLOOR, pen.Fade(0, FLOOR, "#5b5567", "#6f6678")); Box(0, FLOOR - 200, wide, 200, "#4a4455"); Box(0, FLOOR - 206, wide, 7, "#3a3544"); // wall, darker below
+        for (double p = 80; p < wide; p += 160) Box(p, FLOOR - 199, 4, 183, "#3f3a4a");
+        Floor("#4a3c46", "#3d3039"); Box(0, FLOOR - 16, wide, 18, "#322d3b");
+        pen.Ellipse((mid, tall ? 900 : 960), tall ? 270 : 440, 58); pen.Fill(deep); pen.Ellipse((mid, tall ? 900 : 960), tall ? 250 : 412, 48); pen.Fill(DARK); pen.Ellipse((mid, tall ? 900 : 960), tall ? 232 : 384, 40); pen.Fill("#35313f");
 
         // window with a moon
-        double s = tall ? 0.72 : 1, x = (tall ? 36 : 190) + turn * 0.5, y = tall ? 60 : 130, w = 300 * s, h = 330 * s;
-        Round(x - 14, y - 14, w + 28, h + 28, "#ded3e8"); Box(x, y, w, h, pen.Fade(y, y + h, "#1d2350", "#4a4a94"));
-        Dot(x + w * 0.68, y + h * 0.28, 38 * s, "#fff3cf"); Dot(x + w * 0.62, y + h * 0.25, 32 * s, "#2b3064");
+        double s = tall ? 0.72 : 1, x = (tall ? 36 : 180) + turn * 0.5, y = tall ? 60 : 110, w = 300 * s, h = 330 * s; pen.Glow((x + w / 2, y + h / 2), 330 * s, new Color(0.6f, 0.65f, 0.95f), 0.22);
+        Round(x - 14, y - 14, w + 28, h + 28, BLACK); Box(x, y, w, h, pen.Fade(y, y + h, "#141a38", "#39406e"));
+        Dot(x + w * 0.68, y + h * 0.28, 38 * s, "#f3ead6"); Dot(x + w * 0.62, y + h * 0.25, 32 * s, "#1b2144");
         for (int i = 0; i < 9; i++) { double a = 0.5 + 0.5 * Math.Sin(t * (1 + i % 3 * 0.6) + i * 2); Dot(x + w * (0.08 + i * 37 % 84 / 100.0), y + h * (0.1 + i * 53 % 74 / 100.0), (1.6 + a * 2) * s, "#fff7dc"); }
-        Box(x + w / 2 - 5, y, 10, h, "#ded3e8"); Box(x, y + h * 0.55, w, 10, "#ded3e8"); Round(x - 26, y + h + 10, w + 52, 20, "#c5b8d6", 5);
+        Box(x + w / 2 - 5, y, 10, h, BLACK); Box(x, y + h * 0.55, w, 10, BLACK); Round(x - 26, y + h + 10, w + 52, 20, DARK, 5);
 
-        // shelf with books and a plant
-        double q = tall ? 0.72 : 1, u = tall ? wide - 262 : wide - 540, v = tall ? 150 : 250; u += turn * 0.7;
-        string[] books = { "#e4576b", "#f0b45c", "#58b6a6", "#ece2f2", "#8f7de0", "#e98a4f", "#5aa0dd", "#d95f97" };
-        Round(u, v, 330 * q, 16 * q, "#e0b48a", 4);
-        double at = u + 14 * q; for (int i = 0; i < 8; i++) { double bw = (20 + i * 7 % 12) * q, bh = (78 + i * 31 % 40) * q; Round(at, v - bh, bw, bh, books[i], 3); Box(at, v - bh * 0.8, bw, 5 * q, new Color(0, 0, 0, 0.18f)); at += bw + 3 * q; }
-        Shape("#d8734f", 5, u + 262 * q, v - 44 * q, u + 312 * q, v - 44 * q, u + 304 * q, v, u + 270 * q, v);
-        for (int i = -2; i <= 2; i++) { double b = Math.Sin(t * 0.9 + i) * 3; Shape("#4fae7b", 9, u + 287 * q, v - 40 * q, u + (287 + i * 22 - 10 + b) * q, v - (84 - Math.Abs(i) * 10) * q, u + (287 + i * 26 + b) * q, v - (112 - Math.Abs(i) * 16) * q, u + (287 + i * 22 + 10 + b) * q, v - (80 - Math.Abs(i) * 10) * q); }
+        // shelf with books
+        double z = tall ? 0.72 : 1, u = (tall ? wide - 262 : wide - 430) + turn * 0.7, v = tall ? 150 : 210; string[] books = { "#d6d0da", BLACK, "#a3283a", GREY, "#d43a4c", BLACK, "#8b8496", "#a3283a", DARK };
+        Round(u, v, 330 * z, 16 * z, BLACK, 4); double at = u + 14 * z;
+        for (int i = 0; i < 9; i++) { double bw = (20 + i * 7 % 12) * z, bh = (78 + i * 31 % 40) * z; Round(at, v - bh, bw, bh, books[i], 3); Box(at, v - bh * 0.8, bw, 5 * z, i % 2 == 0 ? new Color(0, 0, 0, 0.25f) : new Color(1, 1, 1, 0.25f)); at += bw + 3 * z; }
+        Dot(u + 288 * z, v - 24 * z, 24 * z, red); Dot(u + 281 * z, v - 31 * z, 6 * z, new Color(1, 1, 1, 0.5f)); // a red ball
 
-        if (!tall) // desk with a screen on the right, bed on the left
+        if (!tall)
         {
-            double d = wide - 500 + turn; pen.Glow((d + 190, 520), 330, new Color(0.5f, 0.83f, 1), 0.28);
-            Round(d + 60, 420, 270, 172, "#232038", 10); Round(d + 72, 432, 246, 148, "#2e4a78", 6);
-            for (int i = 0; i < 6; i++) { double on = Math.Min(1, Math.Max(0, t * 0.7 % 8 - i)); Round(d + 88 + (i is 1 or 2 or 3 ? 22 : 0), 448 + i * 21, (60 + i * 47 % 110) * on + 1, 9, i % 3 == 0 ? "#ff8f9f" : i % 3 == 1 ? "#8fe0ff" : "#8df0ac", 3); }
-            Box(d + 182, 592, 26, 28, "#232038"); Round(d, 618, 420, 26, "#e0b48a", 6); Box(d + 24, 644, 24, 180, "#b98a66"); Box(d + 372, 644, 24, 180, "#b98a66");
-            double b = -60 + turn; Round(b, 560, 34, 270, "#8a5f52", 8); Round(b, 690, 470, 130, "#8a5f52", 12); Round(b + 24, 632, 450, 110, "#ded3e8", 30); Round(b + 190, 622, 290, 150, Lit(0.8), 26); Round(b + 40, 604, 140, 62, "#fff5f2", 24);
-        }
+            // two posters
+            double p = wide - 660 + turn * 0.6; Round(p, 90, 160, 220, BLACK, 4); Box(p + 9, 99, 142, 202, "#d8d0d2"); Dot(p + 80, 178, 48, red); Shape(BLACK, 2, p + 9, 301, p + 9, 250, p + 50, 206, p + 84, 246, p + 112, 220, p + 151, 262, p + 151, 301);
+            double b2 = wide - 420 + turn * 0.6; // the small one hides behind the screens a little
+            Round(b2, 262, 110, 110, BLACK, 4); Box(b2 + 8, 270, 94, 94, deep); Shape("#f0e6e6", 3, b2 + 60, 280, b2 + 34, 322, b2 + 52, 322, b2 + 44, 354, b2 + 76, 310, b2 + 57, 310);
 
-        // string of lights
-        double Hang(double p) => 34 + Math.Sin(p * Math.PI * (tall ? 2 : 5)) * Math.Sin(p * Math.PI * (tall ? 2 : 5)) * 40;
-        for (int i = 0; i < 40; i++) { double a = i / 40.0, c = (i + 1) / 40.0; pen.M((a * wide, Hang(a))).L((c * wide, Hang(c))); pen.Stroke("#3b3768", 4); }
-        int bulbs = tall ? 8 : 21; for (int i = 0; i < bulbs; i++) { double p = (i + 0.5) / bulbs, on = 0.65 + 0.35 * Math.Sin(t * 2 + i * 1.7); var c = ((Brush)(i % 3 == 0 ? "#ffd98a" : i % 3 == 1 ? "#ff9fb0" : "#9fe3ff")).a; pen.Glow((p * wide, Hang(p) + 12), 44, c, 0.35 * on); Dot(p * wide, Hang(p) + 12, 8, c); }
-        Edge(new Color(0.08f, 0.05f, 0.18f), 0.5f);
-    }
+            // mattress on the floor: black sheets, red blanket
+            double m = 36 + turn; pen.Ellipse((m + 250, 912), 330, 24); pen.Fill(new Color(0, 0, 0, 0.3f));
+            Shape("#8d8794", 12, m - 120, 832, m + 540, 832, m + 540, 908, m - 120, 908); Shape("#25222d", 14, m - 120, 780, m + 482, 780, m + 542, 850, m + 542, 884, m - 120, 884); Shape("#312d3a", 14, m - 120, 776, m + 478, 776, m + 538, 846, m - 120, 846);
+            Shape("#17151c", 24, m + 20, 730, m + 168, 722, m + 186, 790, m + 26, 802); Shape("#2a2631", 20, m + 32, 736, m + 156, 730, m + 168, 772, m + 40, 782); // pillow
+            Shape(deep, 20, m + 214, 762, m + 480, 756, m + 562, 848, m + 562, 898, m + 470, 906, m + 380, 894, m + 300, 908, m + 232, 896); Shape(red, 22, m + 206, 754, m + 330, 744, m + 478, 752, m + 554, 842, m + 440, 856, m + 330, 846, m + 226, 858); // blanket
+            Shape(Lit(0.92), 9, m + 204, 756, m + 252, 748, m + 276, 850, m + 226, 858); foreach (double f in new[] { 320.0, 398, 462 }) { pen.M((m + f, 762)).C((m + f + 26, 790), (m + f + 8, 816), (m + f + 44, 842)); pen.Stroke(deep, 6); }
 
-    // ---------- the city in the evening ----------
-    static void Street()
-    {
-        Box(0, 0, wide, FLOOR, pen.Fade(0, FLOOR, "#4a4a9c", "#a765a8", "#ff9f7d"));
-        double mx = tall ? wide * 0.78 : wide * 0.76, my = tall ? 110 : 170; pen.Glow((mx, my), 210, new Color(1, 0.93f, 0.8f), 0.35); Dot(mx, my, 56, "#fff0cf"); Dot(mx - 16, my - 10, 11, "#f3dcb4"); Dot(mx + 18, my + 16, 8, "#f3dcb4");
-        for (int i = 0; i < 4; i++) { double cw = 190 + i * 40 % 90, cx = (i * 560 + t * (7 + i * 2)) % (wide + 2 * cw) - cw, cy = 90 + i * 83 % 210; Round(cx, cy, cw, 24, new Color(1, 0.86f, 0.9f, 0.4f), 12); Round(cx + 38, cy - 17, cw * 0.5, 26, new Color(1, 0.86f, 0.9f, 0.4f), 12); }
+            if (Nap >= 0) Cat.Visit(pen, Nap, NAP, -110 + turn, 400 + turn, 818, 0.42, true);
 
-        Houses(0.35, 118, 330, 190, "#9d6cae", "#ffd9a0", 3); // far
-        Houses(0.8, 176, 190, 260, "#6d5496", "#ffd27a", 7); // near
-
-        Box(0, FLOOR - 30, wide, 1110 - FLOOR, "#8d7fae"); Box(0, FLOOR - 30, wide, 9, "#b3a5cf"); // pavement
-        for (int i = -10; i <= 10; i++) { pen.M((mid + i * 150, FLOOR - 20)).L((mid + i * 260, 1080)); pen.Stroke("#7f729f", 4); }
-        foreach (double y in new[] { 806.0, 884, 992 }) Box(0, y, wide, 4, "#7f729f");
-
-        foreach (int d in new[] { -1, 1 }) // lamps
-        {
-            if (tall && d > 0) continue;
-            double x = (tall ? 62 : mid + d * 610) + turn * 1.2, on = Math.Sin(t * 17) > 0.97 ? 0.6 : 1;
-            pen.Glow((x, 316), 270, new Color(1, 0.83f, 0.5f), 0.42 * on); Box(x - 7, 330, 14, 500, "#3a3058"); Round(x - 22, 806, 44, 34, "#3a3058", 6);
-            Shape("#3a3058", 4, x - 36, 296, x, 262, x + 36, 296); Shape("#ffe9ae", 4, x - 27, 298, x + 27, 298, x + 18, 344, x - 18, 344); Round(x - 24, 340, 48, 11, "#3a3058", 4);
-        }
-        if (!tall) { double b = 90 + turn * 1.3; Round(b, 690, 270, 22, Lit(0.75)); Round(b, 640, 270, 34, Lit(0.75)); Box(b + 26, 640, 14, 160, "#3a3058"); Box(b + 230, 640, 14, 160, "#3a3058"); } // bench
-        Edge(new Color(0.13f, 0.05f, 0.2f), 0.42f);
-    }
-
-    static void Houses(double depth, double each, double top, double more, Brush wall, Brush light, int seed)
-    {
-        double shift = turn * depth;
-        for (int i = -1; i * each < wide + each; i++)
-        {
-            int n = Math.Abs(i * 37 + seed * 11); double x = i * each + shift, y = top + n * 29 % (int)more, w = each - 3;
-            Box(x, y, w + 4, FLOOR - y, wall);
-            if (n % 3 == 0) { Box(x + w * 0.62, y - 44, 12, 46, wall); Box(x + w * 0.62 - 9, y - 48, 30, 9, wall); } else if (n % 3 == 1) Shape(wall, 2, x, y + 2, x + w / 2, y - 42, x + w, y + 2);
-            double step = each / 4;
-            for (int r = 0; y + 30 + r * 46 < FLOOR - 60; r++) for (int c = 0; c < 3; c++)
+            // L-shaped desk: along the wall, then towards the viewer
+            double d = wide - 610 + turn, on = 0.85 + 0.15 * Math.Sin(t * 1.4); pen.Glow((d + 260, 470), 420, new Color(1, 0.3f, 0.35f), 0.3 * on); pen.Glow((d + 230, 500), 300, new Color(0.55f, 0.75f, 1), 0.22);
+            Box(d + 14, 640, 16, 176, BLACK); Box(d + 26, 640, 420, 60, "#26232e");
+            Shape(BLACK, 5, d + 384, 636, wide + 60, 636, wide + 60, 1010, d + 300, 1010, d + 300, 884); Shape("#25222d", 3, d + 312, 896, d + 440, 896, d + 440, 1004, d + 312, 1004); foreach (double f in new[] { 932.0, 968 }) Box(d + 312, f, 128, 5, BLACK); // the near part, with drawers
+            Shape("#5a5364", 5, d, 612, wide + 60, 612, wide + 60, 868, d + 292, 868, d + 392, 652, d - 14, 652); Shape("#433d4c", 3, d - 14, 652, d + 392, 652, d + 386, 668, d - 14, 668); Shape("#433d4c", 3, d + 292, 868, wide + 60, 868, wide + 60, 888, d + 292, 888); // top and its edge
+            // screens
+            void Screen(double l, double o, double a, double c) { Round(l - 10, o - 10, a + 20, c + 20, BLACK, 8); Box(l, o, a, c, "#141a2c"); }
+            Box(d + 158, 560, 24, 58, BLACK); Round(d + 110, 610, 120, 12, BLACK, 5); Screen(d + 30, 396, 280, 160); Box(d + 378, 560, 22, 50, BLACK); Round(d + 340, 606, 98, 12, BLACK, 5); Screen(d + 334, 372, 116, 196);
+            void Code(double l, double o, double high, double most, double speed, int seed) // lines roll up slowly and fade at the edges
             {
-                int m = n * 13 + r * 7 + c * 5; bool on = m % 5 < 2; if (m % 23 == 0) on = Math.Sin(t * 0.7 + m) > 0; // somebody is still up
-                Box(x + step * (c + 0.62), y + 30 + r * 46, step * 0.55, 24, on ? light : new Color(0.16f, 0.1f, 0.3f, 0.35f));
+                double gone = t * speed / 19; int first = (int)gone;
+                for (int i = 0; i * 19 < high; i++) { int n = first + i; double y = (i - gone + first) * 19, a = Math.Min(1, Math.Min(y, high - 8 - y) / 14), x = Rnd(n, seed + 1) * 0.3 * most; if (a <= 0) continue; Color ink = ((Brush)(n % 3 == 0 ? "#ff6b7c" : n % 3 == 1 ? "#d8d2e0" : "#8fb4ff")).a; Round(l + x, o + y, (most - x) * (0.3 + Rnd(n, seed) * 0.7), 8, Character.With(ink, (float)a), 3); }
             }
+            Code(d + 44, 400, 156, 240, 7, 3); Code(d + 344, 376, 190, 96, 5, 8);
+            // keyboard, mouse, cup
+            Shape(BLACK, 5, d + 84, 624, d + 262, 624, d + 254, 646, d + 74, 646); for (int r = 0; r < 2; r++) for (int i = 0; i < 12; i++) Box(d + 90 - r * 4 + i * 13.6, 628 + r * 8, 10, 5, (i + r * 5) % 7 == 0 ? red : "#5c5768"); pen.Ellipse((d + 292, 636), 13, 8); pen.Fill(BLACK);
+            // the PC on the near part: glass side, red fans
+            double c0 = wide - 172 + turn; Shape(BLACK, 8, c0, 560, c0 + 190, 560, c0 + 190, 836, c0, 836); Shape("#2f1a24", 5, c0 + 14, 576, c0 + 150, 576, c0 + 150, 822, c0 + 14, 822); pen.Glow((c0 + 82, 700), 150, accent, 0.55 * on);
+            for (int i = 0; i < 2; i++) { V o = (c0 + 82, 640 + i * 118); pen.Arc(o, 46); pen.Stroke(accent, 8); for (int j = 0; j < 6; j++) { double a = t * 1.6 + j * Math.PI / 3; pen.M(o).L((o.x + Math.Cos(a) * 36, o.y + Math.Sin(a) * 36)); pen.Stroke("#4e2734", 9); } pen.Arc(o, 11); pen.Fill(BLACK); }
+            // headphones on a stand, and a cup
+            double q = d + 392; Box(q - 5, 640, 10, 118, BLACK); Round(q - 34, 754, 68, 12, BLACK, 5); pen.M((q - 34, 696)).C((q - 38, 622), (q + 38, 622), (q + 34, 696)); pen.Stroke(DARK, 12); foreach (int e in new[] { -1, 1 }) Round(q + e * 34 - 12, 684, 24, 44, red, 9);
+            Round(d + 326, 800, 44, 46, "#e9e2e6", 7); Box(d + 326, 816, 44, 12, red); pen.M((d + 326, 810)).C((d + 304, 808), (d + 304, 838), (d + 326, 836)); pen.Stroke("#e9e2e6", 7);
         }
+        Edge(new Color(0.05f, 0.03f, 0.08f), 0.55f);
     }
 
-    // ---------- a bright artist's and video studio ----------
+    // ---------- an artist's and video studio ----------
     static void Studio()
     {
         Box(0, 0, wide, FLOOR, "#e9b98f"); Box(0, 520, wide, FLOOR - 520, "#dda57a"); Box(0, 514, wide, 9, "#f7d5b3");
@@ -144,7 +130,7 @@ public static class Scenes
             Shape("#d8734f", 6, d + 258, 548, d + 330, 548, d + 318, 612, d + 270, 612);
             for (int i = -2; i <= 2; i++) { double b = Math.Sin(t * 0.8 + i) * 4; Shape("#4b9a6c", 12, d + 294, 552, d + 294 + i * 30 - 14 + b, 490 + Math.Abs(i) * 14, d + 294 + i * 40 + b, 440 + Math.Abs(i) * 24, d + 294 + i * 30 + 14 + b, 494 + Math.Abs(i) * 14); }
         }
-        Edge(new Color(0.35f, 0.13f, 0.08f), 0.38f);
+        Box(0, 0, wide, 1080, new Color(0.17f, 0.07f, 0.13f, 0.34f)); Edge(new Color(0.2f, 0.07f, 0.08f), 0.5f); // evening light: dimmed
     }
 
     static void Frame(double x, double y, double w, double h, Brush c) { Round(x - 11, y - 11, w + 22, h + 22, "#76493a", 5); Box(x, y, w, h, c); }

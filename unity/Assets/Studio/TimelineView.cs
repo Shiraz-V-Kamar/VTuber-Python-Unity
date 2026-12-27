@@ -85,9 +85,9 @@ public partial class Studio
         else if (kind == "mood") { if (Character.MOODS.ContainsKey(what)) mood = what; }
         else if (kind == "does") Does(what);
         else if (kind == "stand") { int i = Array.IndexOf(Timeline.STAND, what); if (i >= 0) stand = i - 1; }
-        else if (kind == "wear") { if (!Timeline.WEAR.Contains(what)) return; var p = what.Split(' '); wears[p[0]] = p[1] == "on"; if (p[0] == "music") blocky.Music = p[1] == "on"; if (p[0] == "battery") blocky.Social = p[1] == "on"; }
+        else if (kind == "wear") { if (!Timeline.WEAR.Contains(what)) return; int cut = what.LastIndexOf(' '); var p = new[] { what.Substring(0, cut), what.Substring(cut + 1) }; if (p[1] == "on" && Blocky.MASKS.Contains(p[0])) foreach (var m in Blocky.MASKS) wears[m] = false; wears[p[0]] = p[1] == "on"; if (p[0] == "music") blocky.Music = p[1] == "on"; if (p[0] == "battery") blocky.Social = p[1] == "on"; }
         else if (kind == "pose") { if (set.small && Now - reactedAt >= 3000) Pose(what, 0); } // you pressed a key: yours goes first
-        else if (kind == "effect") { if (SHOTS.ContainsValue(what)) Shoot(what); else if (particles.Names.Any(p => p.name == what)) Fx(what); }
+        else if (kind == "effect") { if (SHOTS.ContainsValue(what)) Shoot(what); else if (Moments.Known(what)) Moment(what); else if (particles.Names.Any(p => p.name == what)) Fx(what); }
         else if (kind == "popup") { if (Cards.KEYS.Any(k => k.name == what)) Card(what); }
         else if (kind == "bubble") cards.Bubble(what);
         else if (kind == "sound") Play(what);
@@ -107,7 +107,7 @@ public partial class Studio
         if (name == "look") name = showing != 2 ? "point" : set.tall ? "point up" : stand < 0 ? "point right" : "point left";
         var p = Array.Find(Blocky.POSES, x => x.name == name).pose;
         if (p == null || age >= p.sec) return;
-        blocky.Play(name, 0.6, age); if (age < 0.1) foreach (var fx in p.fx) particles.Fire(fx);
+        blocky.Play(name, 0.6, age); if (age < 0.1) { foreach (var fx in p.fx) particles.Fire(fx); if (Blocky.NINJA.Contains(name)) Noise(name); }
     }
 
     // ---------- changing it ----------
@@ -159,7 +159,7 @@ public partial class Studio
         chosen = null; Change(() => cues = got);
         Note($"{got.list.Count} things set. Undo takes it back." + (bad.Count > 0 ? $" {bad.Count} not used: {string.Join("; ", bad.Take(2))}" : "")); Say($"from AI {got.list.Count}, not used: {string.Join("; ", bad)}");
     }
-    bool Known(Cue c) => c.kind == "bubble" || Choices(c.kind).Contains(c.what);
+    bool Known(Cue c) => c.kind == "bubble" || c.kind == "effect" && Moments.Known(c.what) || Choices(c.kind).Contains(c.what);
 
     void Preview(Cue c) { if (!Talking && Timeline.ONCE.Contains(c.kind)) Happen(c.kind, c.what); }
 
@@ -167,7 +167,7 @@ public partial class Studio
     {
         "scene" => Scenes.NAMES, "mood" => Character.MOOD_NAMES, "does" => Timeline.DOES.Concat(Sheets.Select(n => "draw " + n)).ToArray(), "wear" => Timeline.WEAR, "stand" => Timeline.STAND,
         "pose" => Blocky.POSES.Select(p => p.name).Append("look").ToArray(),
-        "effect" => particles.Names.Select(p => p.name).Concat(SHOTS.Values).ToArray(),
+        "effect" => particles.Names.Select(p => p.name).Concat(SHOTS.Values).Concat(Moments.ALL.Select(m => m.name).Where(n => n != "shout")).Concat(Moments.SHOUTS).Concat(Moments.SEALS).ToArray(),
         "popup" => Cards.KEYS.Select(k => k.name).Where(n => n != "bubble").ToArray(),
         "sound" => Sounds.KEYS.Select(k => k.name).Concat(own.Select(o => o.name)).ToArray(),
         _ => new string[0],
@@ -239,6 +239,11 @@ public partial class Studio
             {
                 string text = GUILayout.TextField(chosen.what, 90);
                 if (text != chosen.what && text.Trim() != "") { if (typed != chosen) { undo.Push(cues.Write()); typed = chosen; } chosen.what = text; SaveCues(); }
+            }
+            else if (chosen.what.StartsWith("shout "))
+            {
+                string text = "shout " + GUILayout.TextField(chosen.what.Substring(6), 12).ToLowerInvariant();
+                if (text != chosen.what && Moments.Known(text)) { if (typed != chosen) { undo.Push(cues.Write()); typed = chosen; } chosen.what = text; SaveCues(); }
             }
             else GUILayout.FlexibleSpace();
             var picked = chosen; if (GUILayout.Button("Delete (Del)", GUILayout.Width(90))) Drop();

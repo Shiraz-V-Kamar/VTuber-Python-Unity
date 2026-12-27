@@ -19,6 +19,8 @@ public static class Sounds
         ["desk"] = "pop", ["coffee"] = "pop", ["phone"] = "ding", ["stop"] = "boom", ["shush"] = "shh", ["heart hands"] = "sparkle", ["bow"] = "whoosh", // nervous is silent
         ["confetti"] = "pop", ["stars"] = "sparkle", ["hearts"] = "pop", ["fire"] = "whoosh", ["poof"] = "whoosh", ["snow"] = "sparkle", ["coins"] = "coin", ["bubbles"] = "pop", ["bolts"] = "boom",
         ["lightning"] = "boom", ["glitch"] = "wrong", ["burst"] = "boom", ["punch"] = "whoosh",
+        ["focus lines"] = "whoosh", ["impact"] = "boom", ["cut in"] = "whoosh", ["eye glint"] = "sparkle", ["shout"] = "boom", ["clan"] = "boom", ["cat"] = "sparkle",
+        ["kunai"] = "whoosh", ["shuriken"] = "whoosh", ["fireball"] = "whoosh", ["lightning hand"] = "boom", ["wind ball"] = "whoosh", ["water wave"] = "whoosh", ["clones"] = "pop", ["log swap"] = "pop", ["earth wall"] = "boom", ["shadow bind"] = "whoosh", ["ice spikes"] = "sparkle",
     };
 
     static float[] Make(double sec, Func<double, double> f)

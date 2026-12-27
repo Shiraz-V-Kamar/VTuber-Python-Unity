@@ -55,7 +55,7 @@ public static class Character
     public const string INK = "#0a0810";
     static Look[] all;
     public static Look[] Looks => all ??= JsonUtility.FromJson<File>(Resources.Load<TextAsset>("Looks").text).looks; // 8 looks, then the shared parts
-    public static readonly string[] MOOD_NAMES = { "calm", "joy", "smug", "rage", "sad", "shock", "love", "void" };
+    public static readonly string[] MOOD_NAMES = { "calm", "joy", "smug", "rage", "sad", "shock", "love", "void", "inferno", "zapped" }; // the last two change blocky himself, see Forms.cs
     public static readonly Dictionary<string, Mood> MOODS = new()
     {
         ["calm"] = new Mood { lid = 0.9, pupil = 1, glow = 0.35 },
@@ -66,6 +66,7 @@ public static class Character
         ["shock"] = new Mood { lid = 1, wide = 0.3, browY = -20, browTilt = -0.3, smile = -0.2, pupil = 0.4, glow = 0.2 },
         ["love"] = new Mood { lid = 1, pupil = 1, browY = -8, browTilt = -0.35, smile = 0.7, heart = 1, blush = 1, glow = 0.7 },
         ["void"] = new Mood { lid = 1, wide = 0.12, browY = 4, browTilt = 0.35, smile = 0.35, dark = 1, pupil = 0.25, glow = 1, cracks = 1, shade = 1 },
+        ["inferno"] = new Mood { lid = 0.82, browY = 9, browTilt = 1, smile = -0.7, dark = 1, pupil = 0.5, glow = 1, vein = 1, shade = 0.7, shake = 1 }, ["zapped"] = new Mood { lid = 1, wide = 0.3, browY = -20, smile = -0.2, pupil = 0.4, glow = 0.2, shake = 1 },
     };
 
     public static Color With(Color c, double a) { c.a = (float)a; return c; }

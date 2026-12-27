@@ -15,7 +15,7 @@ public class Timeline
     public static readonly string[] KINDS = { "scene", "mood", "does", "pose", "wear", "stand", "effect", "popup", "bubble", "sound" };
     public static readonly string[] ONCE = { "effect", "popup", "bubble", "sound" };
     public static readonly string[] DOES = { "nothing", "overthink", "code", "draw", "read", "watch", "gloomy", "desk", "typing", "peek", "hide" };
-    public static readonly string[] WEAR = { "hood on", "hood off", "horns on", "horns off", "halo on", "halo off", "headset on", "headset off", "music on", "music off", "battery on", "battery off" };
+    public static readonly string[] WEAR = { "hood on", "hood off", "horns on", "horns off", "halo on", "halo off", "headset on", "headset off", "music on", "music off", "battery on", "battery off", "headband on", "headband off", "ninja mask on", "ninja mask off", "fox mask on", "fox mask off", "oni mask on", "oni mask off" };
     public static readonly string[] STAND = { "left", "middle", "right" };
 
     // Words that start something he keeps doing. Add your own; two or more words = said right after each other.

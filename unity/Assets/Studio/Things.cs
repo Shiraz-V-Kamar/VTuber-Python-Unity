@@ -16,7 +16,7 @@ public partial class Blocky
     Drawing own; public Drawing Own { set { if (own == value) return; own = value; sketch = held = spent = 0; } } // draw this one and leave it on the easel; null: his own ideas, one after the other
     Drawing Sheet => own ?? IDEAS[doodle].it;
     public double Shift => -easel * (85 * Clamp(drawK) + 58 * Clamp(codeK)); // he makes room for the easel
-    public double Room4 => codeK > 0.1 ? 630 : drawK > 0.1 || thinkK > 0.1 ? 560 : 0; // width he needs in a tall video
+    public double Room4 => JutsuOn ? 640 : codeK > 0.1 ? 630 : drawK > 0.1 || thinkK > 0.1 ? 560 : 0; // width he needs in a tall video
     const double EASEL_X = 250, EASEL_Y = 34;
 
     void UpdateThings(double dt)

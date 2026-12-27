@@ -78,6 +78,8 @@ public class Effects
     // 1 when fired, falling to 0 after `sec`
     public double Pulse(string name, double sec) => shots.TryGetValue(name, out var a) && a < sec ? 1 - a / sec : 0;
 
+    public double Since(string name) => shots.GetValueOrDefault(name, 1e9);
+
     public void Update(double dt, string mood, double amount, Box box)
     {
         foreach (var k in shots.Keys.ToArray()) shots[k] += dt;

@@ -112,8 +112,48 @@ Set how long it lasts in the panel: 15 seconds to 10 minutes of talking.
 
 ### Scenes
 
-Four places behind him: **Room**, **Bedroom** (night, books, a screen with code), **Street** (the city in the evening) and **Studio** (paintings, a video light). Pick one under **Background**, or switch between them on the timeline. They work wide and tall.
+Three places behind him: **Room**, **Bedroom** (night, a corner desk with his PC, a mattress on the floor) and **Studio** (paintings, a video light). Pick one under **Background**, or switch between them on the timeline. They work wide and tall.
 Green screen and see-through hide the scenes. The drawings are in `Scenes.cs`.
+
+### Anime looks
+
+Nine more backgrounds that show a feeling, in the same list: **Speed lines**, **Power up**, **Dark aura**, **Sparkle dream**, **Sun rays**, **Comic dots**, **Waves**, **Red moon** and **Thunder**.
+Five moments on top of any background. Hold Alt:
+
+| Key | Moment | What you see | In a timeline |
+|---|---|---|---|
+| Alt 1 | Focus lines | Sharp lines point at his face | `effect focus lines` |
+| Alt 2 | Impact | A short black and white hit | `effect impact` |
+| Alt 3 | Cut in | A strip with his eyes slides across | `effect cut in` |
+| Alt 4 | Eye glint | It gets dark, a light runs over his eyes | `effect eye glint` |
+| Alt 5 | Shout | Your word, big behind him. Type it under **He shouts** | `effect shout bam` |
+| Alt 6 | Cat | His small black cat walks in, sits beside him and leaves. In the bedroom it also comes by itself and naps on the blanket | `effect cat` |
+
+Impact plays at most once a second, because fast flashes can harm some viewers. All of it is in `Anime.cs`.
+
+### Transformations
+
+| Mood | Key | What happens |
+|---|---|---|
+| Inferno | Alt 9 | Super anger: his head is a burning skull, his hands are bones |
+| Zapped | Alt 0 | Super shock: electricity, and you see his skeleton twice a second |
+
+Press 1 for calm again. They are in `Forms.cs`.
+
+### Ninja
+
+| Ctrl + Shift | What he does | Ctrl + Shift | What he does |
+|---|---|---|---|
+| 1 | Hand signs | 6 | Wind ball |
+| 2 | Kunai | 7 | Water wave |
+| 3 | Throws shuriken | 8 | Clones |
+| 4 | Fireball | 9 | Log swap |
+| 5 | Lightning hand | | |
+
+Three more have a button but no key: earth wall, shadow bind and ice spikes. They are in `Jutsu.cs`.
+
+A jutsu starts with hand signs by itself. In a timeline they are poses: `pose fireball`.
+In the panel: three masks (ninja, fox, oni), a headband, and six village signs from Naruto: leaf, sand, mist, cloud, stone and sound. Clicking one stamps it behind him and puts it on the headband. In a timeline: `effect clan leaf`. They are redrawn as fan art in `Ninja.cs`; the designs belong to the makers of Naruto.
 
 ### Wide or tall
 
@@ -219,10 +259,10 @@ Pick a voice file and a timeline opens under the picture. It is already filled i
 
 | Row | What goes in it | How long |
 |---|---|---|
-| Scene | Room, bedroom, street, studio | Until the next one |
-| Mood | Calm, joy, smug, rage, sad, shock, love, void | Until the next one |
+| Scene | Room, bedroom, studio, and the nine anime backgrounds | Until the next one |
+| Mood | Calm, joy, smug, rage, sad, shock, love, void, inferno, zapped | Until the next one |
 | Does | Overthink, code, draw, read, watch, gloomy, desk, typing, peek, hide | Until the next one. "Nothing" ends it |
-| Wear | Hood, horns, halo, headset, music, social battery: on or off | Until the next one |
+| Wear | Hood, horns, halo, headset, music, social battery, headband, masks: on or off | Until the next one |
 | Stand | Left, middle, right | Until the next one |
 | Pose, effect, popup, sound | All of the app's own | Once |
 | Bubble | A speech bubble with your own words | Once |
