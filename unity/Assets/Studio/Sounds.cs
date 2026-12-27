@@ -68,7 +68,7 @@ public static class Sounds
     public static List<(char key, string name, float[] sound)> Own(string folder)
     {
         var list = new List<(char, string, float[])>();
-        if (Directory.Exists(folder)) foreach (var file in Directory.GetFiles(folder).OrderBy(f => f))
+        if (Directory.Exists(folder)) foreach (var file in Directory.GetFiles(folder).Where(f => Voice.KINDS.Contains(Path.GetExtension(f).ToLowerInvariant())).OrderBy(f => f))
         {
             string n = Path.GetFileNameWithoutExtension(file); bool key = n.Length > 2 && n[1] == ' ';
             try { list.Add((key ? n[0] : '\0', key ? n.Substring(2) : n, Voice.Sound(file))); }

@@ -48,12 +48,15 @@ public class Cards
     static void Shape(Pen pen, V[] p, Brush c, double r = 5) { pen.Soft(p, r); pen.Fill(c); }
     static void Shade(Pen pen, V[] p) { double a = pen.Alpha; pen.Alpha = a * 0.35; Shape(pen, p.Select(q => new V(q.x + 8, q.y + 9)).ToArray(), "#000000"); pen.Alpha = a; }
 
-    // Cuts text into lines no wider than max.
+    // Cuts text into lines no wider than max. A word that is too long alone, like a web address, is cut too.
     public static List<string> Wrap(string text, double max, Func<string, double> wide)
     {
         var lines = new List<string>(); string now = "";
-        foreach (var word in text.Split(' ', StringSplitOptions.RemoveEmptyEntries))
+        foreach (var whole in text.Split(' ', StringSplitOptions.RemoveEmptyEntries))
         {
+            string word = whole;
+            if (wide(word) > max && now != "") { lines.Add(now); now = ""; }
+            while (wide(word) > max && word.Length > 1) { int n = word.Length - 1; while (n > 1 && wide(word.Substring(0, n)) > max) n--; lines.Add(word.Substring(0, n)); word = word.Substring(n); }
             string next = now == "" ? word : now + " " + word;
             if (now != "" && wide(next) > max) { lines.Add(now); now = word; } else now = next;
         }
@@ -164,7 +167,7 @@ public class Cards
         while (true) // long text gets smaller
         {
             lines = Wrap(say, max, t => pen.Wide(t, size));
-            if (size <= 22 || lines.Count <= 5 && lines.Max(t => pen.Wide(t, size)) <= max) break;
+            if (size <= 22 || lines.Count <= 5 && (size <= 32 || say.Split(' ').Max(t => pen.Wide(t, size)) <= max)) break;
             size -= 2;
         }
         double line = size * 1.25, bw = Math.Max(120, Math.Min(max, lines.Max(t => pen.Wide(t, size)))) + 84, bh = lines.Count * line + 62, x, y; V tip;

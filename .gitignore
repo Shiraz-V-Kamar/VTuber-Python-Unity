@@ -12,7 +12,6 @@ file_tidy.py
 Videos*
 
 .DS_Store
-UnityAssets/.DS_Store
 
 git-personal-access-token.txt
 
@@ -37,3 +36,6 @@ unity/*.sln*
 *.tgz
 unity/Assets/StreamingAssets/rhubarb/
 unity/Assets/StreamingAssets/rhubarb.meta
+
+# knowledge graph, made by: graphify update .
+graphify-out/

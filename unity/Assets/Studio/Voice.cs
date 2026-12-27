@@ -17,6 +17,8 @@ public class Voice
     public List<(double from, double to)> spans = new();
     public double Seconds => (double)samples.Length / Recorder.RATE;
 
+    public static readonly string[] KINDS = { ".wav", ".mp3", ".m4a", ".ogg", ".flac", ".aac", ".wma", ".opus", ".mp4", ".mov", ".mkv", ".webm" };
+
     // Rhubarb's letters: how far open, how round, how wide, teeth shown, tongue up. All 0..1.
     public static readonly Dictionary<char, (double open, double round, double wide, double teeth, double tongue)> SHAPES = new()
     {
@@ -54,10 +56,12 @@ public class Voice
     [StructLayout(LayoutKind.Sequential)] struct Power { public uint version, control, state; } // Windows: PROCESS_POWER_THROTTLING_STATE
     [DllImport("kernel32.dll")] static extern bool SetProcessInformation(IntPtr process, int kind, ref Power value, int size);
 
+    public class NoFfmpeg : Exception { public NoFfmpeg() : base("ffmpeg is missing. Install it (winget install Gyan.FFmpeg), then restart.") { } }
+
     public static string Run(string exe, string args)
     {
         using var p = new Process { StartInfo = new ProcessStartInfo(exe, args) { UseShellExecute = false, CreateNoWindow = true, RedirectStandardError = true } };
-        p.Start();
+        try { p.Start(); } catch (System.ComponentModel.Win32Exception) when (exe == "ffmpeg") { throw new NoFfmpeg(); }
         var full = new Power { version = 1, control = 1 }; SetProcessInformation(p.Handle, 4, ref full, 12); // full speed: else Windows treats it as background work, 3 times slower. If this fails it is only slow
         string said = p.StandardError.ReadToEnd(); p.WaitForExit();
         if (p.ExitCode != 0) throw new Exception(said.Trim() == "" ? Path.GetFileName(exe) + " failed" : said.Trim());
@@ -67,7 +71,7 @@ public class Voice
     static float[] Wav(string file, string wav) // any sound or video file -> wav, and its samples
     {
         try { Run("ffmpeg", $"-hide_banner -loglevel error -y -i \"{file}\" -vn -ac 1 -ar {Recorder.RATE} -c:a pcm_s16le -map_metadata -1 -fflags +bitexact \"{wav}\""); }
-        catch (Exception e) { throw new Exception("No sound could be read from " + Path.GetFileName(file) + ". Try another file.", e); }
+        catch (Exception e) when (e is not NoFfmpeg) { throw new Exception("No sound could be read from " + Path.GetFileName(file) + ". Try another file.", e); }
         var bytes = File.ReadAllBytes(wav);
         int head = 12; while (Encoding.ASCII.GetString(bytes, head, 4) != "data") head += 8 + BitConverter.ToInt32(bytes, head + 4); // skip to the sound itself
         head += 8;
@@ -91,7 +95,8 @@ public class Voice
         {
             string wav = Path.Combine(temp, "v.wav"), tsv = Path.Combine(temp, "v.tsv"), log = Path.Combine(temp, "v.log"), words = Path.ChangeExtension(file, ".txt"), hint = "";
             var sound = Wav(file, wav);
-            if (File.Exists(words)) { File.Copy(words, Path.Combine(temp, "v.txt")); hint = $"-d \"{Path.Combine(temp, "v.txt")}\" "; }
+            if (File.Exists(words) && File.ReadAllText(words).Trim() is { Length: > 0 } said) { File.WriteAllText(Path.Combine(temp, "v.txt"), said); // as UTF-8: Rhubarb refuses anything else
+                hint = $"-d \"{Path.Combine(temp, "v.txt")}\" "; }
             Run(rhubarb, $"-q -r {(english ? "pocketSphinx" : "phonetic")} -f tsv --extendedShapes GHX --logLevel debug --logFile \"{log}\" {hint}-o \"{tsv}\" \"{wav}\"");
             var cues = Parse(File.ReadAllText(tsv));
             return new Voice { name = Path.GetFileName(file), samples = sound, cues = cues, words = Gestures.Words(File.ReadAllText(log)), spans = Gestures.Spans(cues, (double)sound.Length / Recorder.RATE) };

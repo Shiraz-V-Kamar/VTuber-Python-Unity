@@ -67,12 +67,17 @@ def main(args):
     ))
     osc = SimpleUDPClient(args.host, args.port)
     cap = cv2.VideoCapture(args.cam)
+    if not cap.isOpened():
+        raise SystemExit(f"Camera {args.cam} does not open. Close other apps that use it, or try --cam 1.")
     mirror = not args.no_mirror
     print(f"Sending VMC to {args.host}:{args.port}. Press q in the preview to quit.")
 
-    while cap.isOpened():
+    missed = 0
+    while missed < 100:  # about 5 seconds without a picture: the camera is gone
         ok, frame = cap.read()
+        missed = 0 if ok else missed + 1
         if not ok:
+            time.sleep(0.05)
             continue
         rgb = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
         res = landmarker.detect_for_video(
@@ -100,6 +105,8 @@ def main(args):
             if cv2.waitKey(1) & 0xFF == ord("q"):
                 break
 
+    if missed:
+        print("The camera stopped sending pictures.")
     cap.release()
     cv2.destroyAllWindows()
 

@@ -18,7 +18,7 @@ public class Recorder
     readonly Task writer;
     readonly BinaryWriter wav;
     readonly string part, voice, file;
-    readonly bool clear;
+    readonly bool clear, webm;
     readonly StringBuilder log = new();
     long samples;
     public int Asked, Sent; // frames asked for; frames handed over
@@ -32,24 +32,26 @@ public class Recorder
         return p;
     }
 
-    // clear = see-through background: big .mov files that video editors read. Otherwise normal .mp4.
-    public Recorder(string folder, int w, int h, bool clear)
+    // clear = see-through background: big .mov files that video editors read. Otherwise normal .mp4. webm = a small see-through .webm as well, which Unity can read.
+    public Recorder(string folder, int w, int h, bool clear, bool webm = false)
     {
         Directory.CreateDirectory(folder);
-        this.clear = clear;
-        string name = Path.Combine(folder, "avatar_" + DateTime.Now.ToString("yyyy-MM-dd_HH-mm-ss", CultureInfo.InvariantCulture));
+        this.clear = clear; this.webm = clear && webm;
+        string stem = Path.Combine(folder, "avatar_" + DateTime.Now.ToString("yyyy-MM-dd_HH-mm-ss", CultureInfo.InvariantCulture)), name = stem;
+        for (int i = 2; Directory.GetFiles(folder, Path.GetFileName(name) + ".*").Length > 0; i++) name = stem + "_" + i; // two takes in one second: never replace the first
         file = name + (clear ? ".mov" : ".mp4"); part = name + ".part.mkv"; voice = name + ".part.wav";
         string codec = clear ? "-c:v prores_ks -profile:v 4444 -pix_fmt yuva444p10le -qscale:v 9"
             : "-vf scale=out_color_matrix=bt709:out_range=tv -c:v libx264 -preset veryfast -crf 16 -pix_fmt yuv420p -colorspace bt709 -color_primaries bt709 -color_trc bt709";
-        ffmpeg = Run($"-f rawvideo -pix_fmt rgba -s {w}x{h} -r {FPS} -i - {codec} \"{part}\"", log);
         wav = new BinaryWriter(File.Create(voice)); WavHead(0);
+        try { ffmpeg = Run($"-f rawvideo -pix_fmt rgba -s {w}x{h} -r {FPS} -i - {codec} \"{part}\"", log); }
+        catch { wav.Dispose(); File.Delete(voice); throw; }
         writer = Task.Run(() =>
         {
             var pipe = ffmpeg.StandardInput.BaseStream;
             foreach (var (data, times) in queue.GetConsumingEnumerable())
             {
                 try { if (Error == null) for (int i = 0; i < times; i++) pipe.Write(data, 0, data.Length); }
-                catch (IOException) { Error = "ffmpeg stopped"; } // disk full, or a bad setup
+                catch (Exception e) when (e is IOException or ObjectDisposedException) { Error = "ffmpeg stopped"; } // disk full, or a bad setup
                 spare.Add(data);
             }
         });
@@ -66,9 +68,12 @@ public class Recorder
 
     public void Sound(float[] mono, int count)
     {
-        for (int i = 0; i < count; i++) wav.Write((short)(Math.Clamp(mono[i], -1f, 1f) * 32767));
-        samples += count;
+        try { for (int i = 0; i < count; i++) wav.Write((short)(Math.Clamp(mono[i], -1f, 1f) * 32767)); samples += count; }
+        catch (IOException e) { Error ??= e.Message; } // disk full
     }
+
+    // The microphone fell behind (unplugged, or the app stood still): silence for the missing part, so what comes later stays with the lips.
+    public void CatchUp(double sec) { long gap = (long)(sec * RATE) - samples; if (gap > RATE / 2) Sound(new float[gap], (int)gap); }
 
     // A sound effect, `at` seconds into the video. Mixed in at the end, so the voice delay does not move it.
     readonly List<(double at, float[] sound, float loud)> effects = new();
@@ -107,13 +112,20 @@ public class Recorder
         writer.Wait();
         try { ffmpeg.StandardInput.Close(); } catch (IOException) { }
         ffmpeg.WaitForExit();
+        if (Sent == 0) { wav.Dispose(); File.Delete(part); File.Delete(voice); throw new Exception("That take was too short. Nothing was saved."); }
         MixEffects(delayMs / 1000); WavHead(samples * 2); wav.Dispose();
-        if (Error != null || ffmpeg.ExitCode != 0) throw new Exception("Video failed: " + log);
+        if (Error != null || ffmpeg.ExitCode != 0) throw new Exception($"The video broke off, is the disk full? What there is stays in {Path.GetFileName(part)} and {Path.GetFileName(voice)}. {log}");
         string sound = $"-itsoffset {(delayMs / 1000).ToString(CultureInfo.InvariantCulture)} -i \"{voice}\" -map 0:v -map 1:a {(clear ? "-c:a pcm_s16le" : "-c:a aac -b:a 192k")} -shortest";
         using var join = Run($"-i \"{part}\" {sound} -c:v copy {(clear ? "" : "-movflags +faststart")} \"{file}\"", log);
         join.WaitForExit();
         if (join.ExitCode != 0) throw new Exception($"Joining picture and voice failed. The raw take is kept: {part}. {log}");
         File.Delete(part); File.Delete(voice);
-        return file;
+        if (!webm) return file;
+        string small = Path.ChangeExtension(file, ".webm"), half = Path.ChangeExtension(file, ".part.webm");
+        using var again = Run($"-i \"{file}\" -c:v libvpx -pix_fmt yuva420p -auto-alt-ref 0 -b:v 12M -crf 8 -deadline good -cpu-used 4 -threads 8 -c:a libvorbis \"{half}\"", log);
+        again.WaitForExit();
+        if (again.ExitCode != 0) throw new Exception($"Saved {Path.GetFileName(file)}, but the WebM did not work: {log}");
+        File.Move(half, small);
+        return file + " and .webm";
     });
 }

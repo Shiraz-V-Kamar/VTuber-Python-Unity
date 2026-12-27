@@ -127,7 +127,7 @@ public static class Build
         foreach (var (name, s) in noises) { float peak = s.Max(x => Math.Abs(x)); Assert(peak > 0.5f && peak <= 0.81f && Math.Abs(s[^1]) < 0.05f, "sound " + name); }
         foreach (var n in Sounds.KEYS.Select(k => k.name).Concat(Sounds.FOR.Values)) Assert(noises.ContainsKey(n), "no sound " + n);
         foreach (var n in Sounds.FOR.Keys) Assert(Blocky.PROPS.Contains(n) || Blocky.POSES.Any(p => p.name == n) || Resources.LoadAll<ParticleSystem>("Effects").Any(p => p.name.EndsWith(" " + n)) || "lightning glitch burst punch".Contains(n) || n == "clan" || Moments.ALL.Any(m => m.name == n), "sound for nothing: " + n);
-        Assert(string.Join("|", Cards.Wrap("one two  three extraordinarily", 8, t => t.Length)) == "one two|three|extraordinarily", "wrap");
+        Assert(string.Join("|", Cards.Wrap("one two  three extraordinarily", 8, t => t.Length)) == "one two|three|extraord|inarily", "wrap");
 
         // The blocky one: hand shapes, and keys that do not clash
         P3[] fist = Fake(1); foreach (int k in new[] { 8, 12, 16, 20 }) fist[k] = fist[k - 3];
@@ -149,6 +149,18 @@ public static class Build
         void Live(double open, double sec) { for (int i = 0; i < sec * 30; i++) shy.Update(1 / 30.0, new Face { open = open }, "calm", 0, 0, 0, 0, quiet, true, false); }
         Live(0.5, 26); bool empty = shy.Drained && shy.Energy < 0.03; shy.Place = Blocky.Spot.Hide; Live(0, 3); bool still = shy.Drained; Live(0, 6);
         if (!empty || !still || shy.Drained || shy.Energy < 0.99) throw new Exception($"Check failed: battery {empty} {still} {shy.Energy}");
+        // Videos: both kinds come out whole, as long as the pictures, also when the microphone stopped early; a second take never replaces the first
+        string spot = Path.Combine(Path.GetTempPath(), "avatar_check_" + Guid.NewGuid().ToString("N"));
+        try
+        {
+            var takes = new[] { false, true, false }.Select(clear => new Recorder(spot, 64, 64, clear, true)).ToArray(); var grey = new Unity.Collections.NativeArray<byte>(64 * 64 * 4, Unity.Collections.Allocator.Temp);
+            for (int i = 0; i < 2; i++) { takes[i].Sound(new float[4800], 4800); takes[i].CatchUp(0.3); takes[i].CatchUp(1.5); takes[i].Frame(grey, 45); }
+            var made = takes.Take(2).Select(r => r.Stop(80).Result).ToArray(); grey.Dispose();
+            foreach (var f in Directory.GetFiles(spot, "*.mp4").Concat(Directory.GetFiles(spot, "*.mov")).Concat(Directory.GetFiles(spot, "*.webm"))) Assert(Math.Abs(Voice.Sound(f).Length / (double)Recorder.RATE - 1.45) < 0.1, "length of " + f);
+            bool nothing = false; try { takes[2].Stop(0).Wait(); } catch (AggregateException) { nothing = true; }
+            Assert(nothing && made[0] != made[1] && Directory.GetFiles(spot).Length == 3, "three takes in one second: " + string.Join(", ", Directory.GetFiles(spot).Select(Path.GetFileName)));
+        }
+        finally { Directory.Delete(spot, true); }
         Debug.Log("[studio] checks ok");
     }
 

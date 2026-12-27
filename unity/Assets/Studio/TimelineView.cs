@@ -14,6 +14,7 @@ public partial class Studio
     Cue chosen, typed;
     readonly Stack<string> undo = new();
     string voiceFile = "";
+    DateTime fileAt; double lookedAt; // when we last read or wrote the timeline file
     string TimelineFile => Path.ChangeExtension(voiceFile, ".timeline.txt");
 
     // ---------- what he does at a time ----------
@@ -25,15 +26,23 @@ public partial class Studio
 
     void LoadCues()
     {
-        chosen = null; undo.Clear(); cursor = 0;
+        chosen = typed = null; undo.Clear(); cursor = 0; fileAt = default;
         if (voice == null) { cues = new(); return; }
         try
         {
-            if (File.Exists(TimelineFile)) { cues = Timeline.Parse(File.ReadAllText(TimelineFile), voice.words); if (cues.Odd.Count > 0) Note($"{cues.Odd.Count} lines of the timeline file could not be read. They are kept in the file."); }
+            if (File.Exists(TimelineFile)) { var at = File.GetLastWriteTimeUtc(TimelineFile); cues = Timeline.Parse(File.ReadAllText(TimelineFile), voice.words); if (cues.Odd.Count > 0) Note($"{cues.Odd.Count} lines of the timeline file could not be read. They are kept in the file."); fileAt = at; }
             else cues = set.gestures ? Filled() : new();
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException) { cues = new(); Note("The timeline file could not be opened: " + e.Message); }
         Replan();
+    }
+    bool FileChanged => voice != null && File.Exists(TimelineFile) && File.GetLastWriteTimeUtc(TimelineFile) != fileAt;
+    void LookAtFile() // you changed it in another program: yours counts
+    {
+        if (Now - lookedAt < 1000 || voice == null || Talking || recorder != null || moving) return;
+        lookedAt = Now; if (!FileChanged) return;
+        double at = cursor; string was = cues.Write(); LoadCues(); if (fileAt == default) return; // still being saved: next time
+        undo.Push(was); Stage(Clamp(at, 0, voice.Seconds)); Note("The timeline file was changed outside the app, so it was read again."); Say("timeline read again");
     }
     Timeline Filled() => Timeline.Fill(voice.words, voice.spans, GAPS[Math.Clamp(set.lively, 0, 2)], voice.Seconds);
     void Replan() => planned = cues.list.Count(c => c.at < cursor);
@@ -123,7 +132,8 @@ public partial class Studio
     }
     void SaveCues()
     {
-        try { File.WriteAllText(TimelineFile, cues.Write()); }
+        if (FileChanged) { lookedAt = 0; if (Talking) Note("The timeline file was changed outside the app. Pause to load it."); return; } // never write over what somebody else wrote
+        try { File.WriteAllText(TimelineFile, cues.Write()); fileAt = File.GetLastWriteTimeUtc(TimelineFile); }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException) { Note("The timeline could not be saved: " + e.Message); }
     }
     void Undo() { if (voice == null || undo.Count == 0 || recorder != null) return; cues = Timeline.Parse(undo.Pop()); chosen = typed = null; Changed(); }
@@ -267,16 +277,17 @@ public partial class Studio
 
         if (e.type == EventType.Repaint)
         {
+            float from = along.x - 60, till = along.x + area.width; // only what is in view: a long recording has thousands of words
             for (int i = 0; i < Timeline.KINDS.Length; i++) Block(new Rect(0, WAVE + i * ROW, full, ROW), new Color(1, 1, 1, i % 2 == 0 ? 0.05f : 0.02f));
             if (wave != null) GUI.DrawTexture(new Rect(0, 14, (float)voice.Seconds * wide, 18), wave);
             int each = wide > 60 ? 1 : wide > 25 ? 5 : 10;
-            for (int s = 0; s <= voice.Seconds; s += each) { Block(new Rect(s * wide, 0, 1, tall), new Color(1, 1, 1, 0.09f)); GUI.Label(new Rect(s * wide, -1, 50, 15), $"{s / 60}:{s % 60:00}", tiny); }
-            float end = -9; foreach (var (at, word) in voice.words) { float x = (float)at * wide, w = tiny.CalcSize(new GUIContent(word)).x; if (x < end) continue; GUI.Label(new Rect(x, 30, w + 2, 16), word, tiny); end = x + w; }
+            for (int s = Math.Max(0, (int)(from / wide) / each * each); s <= voice.Seconds && s * wide < till; s += each) { Block(new Rect(s * wide, 0, 1, tall), new Color(1, 1, 1, 0.09f)); GUI.Label(new Rect(s * wide, -1, 50, 15), $"{s / 60}:{s % 60:00}", tiny); }
+            float end = -9; foreach (var (at, word) in voice.words) { float x = (float)at * wide; if (x < from) continue; if (x > till) break; float w = tiny.CalcSize(new GUIContent(word)).x; if (x < end) continue; GUI.Label(new Rect(x, 30, w + 2, 16), word, tiny); end = x + w; }
             foreach (var c in cues.list)
             {
-                var b = Chip(c); int k = Array.IndexOf(Timeline.KINDS, c.kind); var ink = INKS[k];
-                bool known = Known(c); if (!known) ink = Color.gray;
-                if (c.kind is "scene" or "mood" or "does" or "stand" && c.what is not ("calm" or "nothing" or "middle")) // how long it lasts
+                var b = Chip(c); if (b.x > till) continue; bool lasts = c.kind is "scene" or "mood" or "does" or "stand"; if (!lasts && b.xMax < from) continue; int k = Array.IndexOf(Timeline.KINDS, c.kind); var ink = INKS[k];
+                bool known = b.xMax < from || Known(c); if (!known) ink = Color.gray;
+                if (lasts && c.what is not ("calm" or "nothing" or "middle")) // how long it lasts
                 {
                     double to = cues.list.Where(n => n.kind == c.kind && n.at > c.at).Select(n => n.at).DefaultIfEmpty(voice.Seconds).Min();
                     Block(new Rect(b.x, b.y, (float)(to - c.at) * wide, b.height), new Color(ink.r, ink.g, ink.b, 0.35f));

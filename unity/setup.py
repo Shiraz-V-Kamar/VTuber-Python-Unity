@@ -32,8 +32,7 @@ for name, (url, want) in FILES.items():
         part = target.with_suffix(".part")  # a broken download never looks finished
         urllib.request.urlretrieve(url, part)
         part.replace(target)
-    with target.open("rb") as f:
-        got = hashlib.file_digest(f, "sha256").hexdigest()
+    got = hashlib.sha256(target.read_bytes()).hexdigest()
     if got != want:
         raise SystemExit(f"{name} is damaged or changed (sha256 {got}). Delete it and run this again.")
     print("ok", name)

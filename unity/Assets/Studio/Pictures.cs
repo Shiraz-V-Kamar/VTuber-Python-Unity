@@ -14,7 +14,7 @@ public static class Pictures
         try
         {
             try { Voice.Run("ffmpeg", $"-hide_banner -loglevel error -y -i \"{file}\" -frames:v 1 -vf \"scale='min({most},iw)':'min({most},ih)':force_original_aspect_ratio=decrease\" -pix_fmt rgba \"{temp}\""); }
-            catch (Exception e) { throw new Exception("Could not open " + Path.GetFileName(file) + ". Try a PNG or JPG.", e); }
+            catch (Exception e) when (e is not Voice.NoFfmpeg) { throw new Exception("Could not open " + Path.GetFileName(file) + ". Try a PNG or JPG.", e); }
             return Read(file, File.ReadAllBytes(temp));
         }
         finally { File.Delete(temp); }
