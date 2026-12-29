@@ -85,7 +85,7 @@ public partial class Blocky
     }
 
     // A biker's leather jacket with spikes and a chain, over his own.
-    void Leather(Func<double, double, V> B)
+    void Leather(Func<double, double, V> B, bool spikes = true)
     {
         const string LEATHER = "#17161d", SHINE_ = "#3d3b4a", STEEL = "#c9cedb", STEEL_D = "#7a8093"; V[] P(double d, params double[] n) => Pts(n).Select(q => B(q.x * d, q.y)).ToArray();
         void Spike(V a, double x, double y, double w) { double l = Math.Sqrt(x * x + y * y), nx = -y / l * w, ny = x / l * w; Fill(new V[] { (a.x + nx, a.y + ny), (a.x + x, a.y + y), (a.x - nx, a.y - ny) }, STEEL, 1); Fill(new V[] { a, (a.x + x, a.y + y), (a.x - nx, a.y - ny) }, STEEL_D, 1); }
@@ -97,7 +97,7 @@ public partial class Blocky
             Fill(P(d, 14, 118, 66, 112, 84, 142, 50, 172, 16, 204), SHINE_, 5); Fill(P(d, 20, 126, 60, 120, 74, 142, 46, 164, 20, 190), "#24222d", 4); // lapel
             foreach (var (x, y) in new[] { (30.0, 178.0), (62, 126) }) { pen.Arc(B(d * x, y), 4); pen.Fill(STEEL); }
             Fill(P(d, 40, 206, 82, 198, 82, 204, 40, 212), STEEL_D, 1); // pocket zip
-            for (int i = 0; i < 4; i++) Spike(B(d * (50 + i * 16), 116 + i * i * 2.4), d * (6 + i * 9), -34 + i * 5, 8); // shoulders
+            if (spikes) for (int i = 0; i < 4; i++) Spike(B(d * (50 + i * 16), 116 + i * i * 2.4), d * (6 + i * 9), -34 + i * 5, 8); // shoulders
         }
         Fill(P(1, -99, 240, 99, 240, 99, 260, -99, 260), "#0c0b10", 4); for (int i = -5; i <= 5; i++) if (i != 0) { pen.Arc(B(i * 17, 250), 4); pen.Fill(STEEL); } Fill(P(1, -14, 237, 14, 237, 14, 263, -14, 263), STEEL, 5); Fill(P(1, -7, 243, 7, 243, 7, 257, -7, 257), "#0c0b10", 3); // belt
         for (int i = 0; i <= 13; i++) // chain, shoulder to hip

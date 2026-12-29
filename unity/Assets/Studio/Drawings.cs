@@ -34,7 +34,6 @@ public class Drawings
     {
         var all = new Dictionary<string, string>();
         if (Directory.Exists(Folder)) foreach (var f in Directory.GetFiles(Folder).OrderBy(f => f)) if (Path.GetExtension(f).ToLowerInvariant() is var e && (e == ".txt" || Pictures.KINDS.Contains(e))) all.TryAdd(Path.GetFileNameWithoutExtension(f).ToLowerInvariant().Trim(), f);
-        foreach (var own in Blocky.IDEAS) all.Remove(own.name);
         return all;
     }
 

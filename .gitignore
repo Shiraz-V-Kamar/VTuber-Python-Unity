@@ -25,6 +25,7 @@ studio/.browser/
 
 # Unity version: keep its code, not what Unity makes or setup.py downloads
 !unity/Assets
+!unity/Assets/StreamingAssets/styles/*
 unity/Library/
 unity/Temp/
 unity/Logs/

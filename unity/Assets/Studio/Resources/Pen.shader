@@ -119,5 +119,11 @@ Shader "Studio/Pen"
             #pragma fragment fire
             #pragma target 3.5
             ENDHLSL }
+        // felt marker: cover that makes darker
+        Pass { Blend DstColor OneMinusSrcAlpha, Zero One Stencil { Ref [_Clip] WriteMask 127 Comp Less Pass Zero Fail Zero }
+            HLSLPROGRAM
+            #pragma vertex vert
+            #pragma fragment flat
+            ENDHLSL }
     }
 }

@@ -65,7 +65,7 @@ public class Cards
     }
 
     // cx, cy: his face in picture pixels; side, top: how far his hair reaches.
-    public void Draw(Pen pen, int w, int h, Color accent, double cx, double cy, double side, double top)
+    public void Draw(Pen pen, int w, int h, Color accent, double cx, double cy, double side, double top, bool shares) // shares: he has only a part of the picture
     {
         double u = Math.Min(w, h) / 1080.0; bool tall = h > w;
         pen.Begin(w, h);
@@ -76,8 +76,8 @@ public class Cards
             double x = tall ? w / u / 2 : cx < w / 2.0 ? w / u - 60 - most / 2 : 60 + most / 2, y = tall ? 60 + high / 2 : 60 + high / 2 + 20;
             if (s > 0.01) { pen.SetTransform(u * s, x * u, y * u); var card = Box(-bw / 2 - 16, -bh / 2 - 16, bw + 32, bh + 32, 12); Shade(pen, card); Shape(pen, card, WHITE); pen.Image(big, -bw / 2, -bh / 2, bw, bh); }
         }
-        if (nameAge < NAME + OUT) Name(pen, tall ? 60 : 80, tall ? h / u - 520 : h / u - 230, w / u, u, accent);
-        if (rowAge < RowEnd + OUT) Row(pen, tall ? w / u / 2 : w / u - 400, tall ? h / u - 640 : h / u - 150, u, accent);
+        if (nameAge < NAME + OUT) Name(pen, tall ? 60 : 80, tall && !shares ? h / u - 520 : h / u - 230, w / u, u, accent);
+        if (rowAge < RowEnd + OUT) Row(pen, tall ? w / u / 2 : shares && cx > w / 2.0 ? 400 : w / u - 400, tall && !shares ? h / u - 640 : h / u - 150, u, accent);
         if (sayAge < SayEnd + OUT) Say(pen, w / u, h / u, u, cx / u, cy / u, side / u, top / u, tall);
     }
 

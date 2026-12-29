@@ -21,6 +21,7 @@ public class Recorder
     readonly bool clear, webm;
     readonly StringBuilder log = new();
     long samples;
+    public bool Heard => samples > 0; public string Keep; public string Name => Path.GetFileNameWithoutExtension(file); // where the voice alone goes, if anywhere
     public int Asked, Sent; // frames asked for; frames handed over
     public string Error { get; private set; }
 
@@ -33,16 +34,16 @@ public class Recorder
     }
 
     // clear = see-through background: big .mov files that video editors read. Otherwise normal .mp4. webm = a small see-through .webm as well, which Unity can read.
-    public Recorder(string folder, int w, int h, bool clear, bool webm = false)
+    public Recorder(string folder, int w, int h, bool clear, bool webm = false, string start = "avatar_")
     {
         Directory.CreateDirectory(folder);
         this.clear = clear; this.webm = clear && webm;
-        string stem = Path.Combine(folder, "avatar_" + DateTime.Now.ToString("yyyy-MM-dd_HH-mm-ss", CultureInfo.InvariantCulture)), name = stem;
+        string stem = Path.Combine(folder, start + DateTime.Now.ToString("yyyy-MM-dd_HH-mm-ss", CultureInfo.InvariantCulture)), name = stem;
         for (int i = 2; Directory.GetFiles(folder, Path.GetFileName(name) + ".*").Length > 0; i++) name = stem + "_" + i; // two takes in one second: never replace the first
         file = name + (clear ? ".mov" : ".mp4"); part = name + ".part.mkv"; voice = name + ".part.wav";
         string codec = clear ? "-c:v prores_ks -profile:v 4444 -pix_fmt yuva444p10le -qscale:v 9"
             : "-vf scale=out_color_matrix=bt709:out_range=tv -c:v libx264 -preset veryfast -crf 16 -pix_fmt yuv420p -colorspace bt709 -color_primaries bt709 -color_trc bt709";
-        wav = new BinaryWriter(File.Create(voice)); WavHead(0);
+        wav = new BinaryWriter(File.Create(voice)); WavHead(wav, 0);
         try { ffmpeg = Run($"-f rawvideo -pix_fmt rgba -s {w}x{h} -r {FPS} -i - {codec} \"{part}\"", log); }
         catch { wav.Dispose(); File.Delete(voice); throw; }
         writer = Task.Run(() =>
@@ -97,7 +98,7 @@ public class Recorder
         }
     }
 
-    void WavHead(long bytes)
+    public static void WavHead(BinaryWriter wav, long bytes)
     {
         wav.Seek(0, SeekOrigin.Begin);
         wav.Write(Encoding.ASCII.GetBytes("RIFF")); wav.Write((uint)(36 + bytes)); wav.Write(Encoding.ASCII.GetBytes("WAVEfmt "));
@@ -113,7 +114,8 @@ public class Recorder
         try { ffmpeg.StandardInput.Close(); } catch (IOException) { }
         ffmpeg.WaitForExit();
         if (Sent == 0) { wav.Dispose(); File.Delete(part); File.Delete(voice); throw new Exception("That take was too short. Nothing was saved."); }
-        MixEffects(delayMs / 1000); WavHead(samples * 2); wav.Dispose();
+        if (Keep != null) try { WavHead(wav, samples * 2); wav.Flush(); wav.BaseStream.Position = 0; using var copy = File.Create(Keep); wav.BaseStream.CopyTo(copy); } catch (IOException e) { lock (log) log.AppendLine(e.Message); } // your voice alone, before the sounds are mixed in
+        MixEffects(delayMs / 1000); WavHead(wav, samples * 2); wav.Dispose();
         if (Error != null || ffmpeg.ExitCode != 0) throw new Exception($"The video broke off, is the disk full? What there is stays in {Path.GetFileName(part)} and {Path.GetFileName(voice)}. {log}");
         string sound = $"-itsoffset {(delayMs / 1000).ToString(CultureInfo.InvariantCulture)} -i \"{voice}\" -map 0:v -map 1:a {(clear ? "-c:a pcm_s16le" : "-c:a aac -b:a 192k")} -shortest";
         using var join = Run($"-i \"{part}\" {sound} -c:v copy {(clear ? "" : "-movflags +faststart")} \"{file}\"", log);

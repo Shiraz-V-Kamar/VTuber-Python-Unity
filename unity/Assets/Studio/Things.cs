@@ -186,9 +186,9 @@ public partial class Blocky
     }
 
     // Door units: x = 0 at the inner post, growing towards the edge of the picture.
-    public void DoorBack(Pen pen)
+    public void DoorBack(Pen pen, Color rgb)
     {
-        this.pen = pen;
+        this.pen = pen; accent = rgb; if (Paper) { PaperDoorBack(); return; }
         Fill(Pts(-60, 366, 420, 366, 420, 392, -40, 392), new Color(0.08f, 0, 0.04f, 0.4f), 8);
         Fill(Pts(-34, -322, 420, -322, 420, 378, -34, 378), "#d8c8cf", 4);
         Fill(Pts(-34, -322, -22, -310, -22, 378, -34, 378), "#f7ecee", 1); Fill(Pts(-34, -322, 420, -322, 420, -310, -22, -310), "#f7ecee", 1);
@@ -197,7 +197,7 @@ public partial class Blocky
     }
     public void DoorFront(Pen pen, Color rgb)
     {
-        this.pen = pen;
+        this.pen = pen; accent = rgb; if (Paper) { PaperDoorFront(Soft(openK), openK > 0 ? 0 : Math.Sin(clock * 47) * open * 3); return; }
         double dim = 0.55 * (1 - Out); if (dim > 0.01) { pen.Rect(0, -290, DOOR_W, 664); pen.Fill(new Color(0.06f, 0.03f, 0.08f, (float)dim)); } // darker further in
         double o = Soft(openK), rattle = openK > 0 ? 0 : Math.Sin(clock * 47) * open * 3, x = o * 138 + rattle, r = DOOR_W;
         V D(double u, double v) => (Mix(x, r, u), Mix(Mix(-290, 374, v) + (v - 0.45) * 52 * o, Mix(-290, 374, v), u)); // the free edge comes towards you

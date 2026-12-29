@@ -71,7 +71,7 @@ public static class Sounds
         if (Directory.Exists(folder)) foreach (var file in Directory.GetFiles(folder).Where(f => Voice.KINDS.Contains(Path.GetExtension(f).ToLowerInvariant())).OrderBy(f => f))
         {
             string n = Path.GetFileNameWithoutExtension(file); bool key = n.Length > 2 && n[1] == ' ';
-            try { list.Add((key ? n[0] : '\0', key ? n.Substring(2) : n, Voice.Sound(file))); }
+            try { list.Add((key ? n[0] : '\0', (key ? n.Substring(2) : n).ToLowerInvariant(), Voice.Sound(file))); }
             catch (Exception e) { Debug.LogWarning(e.Message); list.Add(('\0', n, null)); } // null = could not be read
         }
         return list;

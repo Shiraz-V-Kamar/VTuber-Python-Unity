@@ -6,7 +6,7 @@ using UnityEngine;
 
 public static partial class Scenes // the anime ones are in Anime.cs
 {
-    public static readonly string[] NAMES = { "room", "bedroom", "studio", "speed lines", "power up", "dark aura", "sparkle dream", "sun rays", "comic dots", "waves", "red moon", "thunder" };
+    public static readonly string[] NAMES = { "room", "bedroom", "studio", "puppet stage", "speed lines", "power up", "dark aura", "sparkle dream", "sun rays", "comic dots", "waves", "red moon", "thunder" };
     const double FLOOR = 770;
 
     static Pen pen; static double wide, mid, t, turn; static bool tall; static Color accent;
@@ -19,8 +19,8 @@ public static partial class Scenes // the anime ones are in Anime.cs
         if (name == "room") { Blocky.Room(to, w, h, rgb, time, yaw, off); return; }
         double k = h / 1080.0; pen = to; wide = w / k; mid = wide / 2; tall = wide < 1080; t = time; turn = -yaw * 26; accent = rgb;
         pen.SetTransform(k, off, 0);
-        if (name is "bedroom" or "studio") turn = 0; // real rooms stand still when he turns his head
-        switch (name) { case "bedroom": Bedroom(); break; case "studio": Studio(); break; case "speed lines": SpeedLines(); break; case "power up": PowerUp(); break; case "dark aura": DarkAura(); break; case "sparkle dream": SparkleDream(); break; case "sun rays": SunRays(); break; case "comic dots": ComicDots(); break; case "waves": Waves(); break; case "red moon": RedMoon(); break; case "thunder": Thunder(); break; }
+        if (name is "bedroom" or "studio" or "puppet stage") turn = 0; // real rooms stand still when he turns his head
+        switch (name) { case "bedroom": Bedroom(); break; case "studio": Studio(); break; case "puppet stage": PuppetStage(); break; case "speed lines": SpeedLines(); break; case "power up": PowerUp(); break; case "dark aura": DarkAura(); break; case "sparkle dream": SparkleDream(); break; case "sun rays": SunRays(); break; case "comic dots": ComicDots(); break; case "waves": Waves(); break; case "red moon": RedMoon(); break; case "thunder": Thunder(); break; }
     }
 
     static void Box(double x, double y, double w, double h, Brush c) { pen.Rect(x, y, w, h); pen.Fill(c); }
@@ -34,6 +34,25 @@ public static partial class Scenes // the anime ones are in Anime.cs
     }
     static void Edge(Color dark, float strong) => pen.Radial((mid, 540), 380, 1200, Character.With(dark, 0), Character.With(dark, strong * 0.2f), Character.With(dark, strong)); // darker to the corners
     static Color Lit(double k) => new(accent.r * (float)k, accent.g * (float)k, accent.b * (float)k);
+
+    // ---------- a small cardboard stage, out of focus: for the paper puppet ----------
+    static void PuppetStage()
+    {
+        double Rnd(int i) { double v = Math.Sin(i * 127.1 + 4.2) * 43758.5453; return v - Math.Floor(v); }
+        Box(0, 0, wide, 1080, "#14070b"); pen.Radial((mid, 440), 30, Math.Max(wide, 1080) * 0.72, Lit(0.72), Lit(0.34), Lit(0.07));
+        for (int l = 0; l < 2; l++)
+        {
+            for (int soft = 0; soft < 6; soft++) // drawn a few times, a bit larger each time: a soft edge
+            {
+                double g = 15 - soft * 6; int n = l * 60; pen.M((-80, 1100));
+                for (double x = -80; x < wide + 120;) { double y = (l == 1 ? 770 : 600) - Rnd(n) * 150 * (1 + Math.Abs(x - mid) / wide * 2.2) - g, w = 60 + Rnd(n + 200) * 110; pen.L((x - g, y)).L((x + w + g, y + Rnd(n + 400) * 16)); x += w; n++; }
+                pen.L((wide + 160, 1100)).Z(); pen.Fill(Character.With(Lit(l == 1 ? 0.1 : 0.22), soft == 5 ? 1 : 0.3));
+            }
+            for (int i = 0; i < 24; i++) pen.Glow((Rnd(i + 600 + l * 50) * wide, (l == 1 ? 760 : 560) + Rnd(i + 800 + l * 50) * 230), 17, Color.Lerp(accent, new Color(1, 0.7f, 0.36f), 0.35f + l * 0.4f), (0.25 + Rnd(i + 900) * 0.4) * (0.85 + 0.15 * Math.Sin(t * (0.6 + Rnd(i)) + i)));
+        }
+        for (int i = 0; i < 20; i++) { double x = Rnd(i + 1000) * wide + Math.Sin(t * 0.16 + i) * 14, y = Rnd(i + 1100) * 860 + Math.Cos(t * 0.13 + i * 2) * 12; Dot(x, y, 16 + Rnd(i + 1200) * 52, Character.With(Color.Lerp(accent, new Color(1, 0.6f, 0.4f), (float)Rnd(i + 1300)), 0.05 + Rnd(i + 1400) * 0.1)); }
+        Edge(new Color(0.03f, 0, 0.01f), 0.62f);
+    }
 
     // ---------- his room at night: window, posters, a corner desk with his PC, a mattress on the floor ----------
     static void Bedroom()

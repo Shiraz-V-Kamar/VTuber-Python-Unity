@@ -85,6 +85,11 @@ public class Voice
         try { return Wav(file, wav); } finally { File.Delete(wav); }
     }
 
+    public static void Sweep() => Task.Run(() => // left behind when the app was closed while reading
+    {
+        foreach (var d in Directory.GetDirectories(Path.GetTempPath(), "avatar_voice_*")) try { if (DateTime.UtcNow - Directory.GetLastWriteTimeUtc(d) > TimeSpan.FromDays(1)) Directory.Delete(d, true); } catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
+    });
+
     // A .txt with the same name and the spoken words makes the lips more exact.
     public static Task<Voice> Load(string file, string assets, bool english) => Task.Run(() =>
     {

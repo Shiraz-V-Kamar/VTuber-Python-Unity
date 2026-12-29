@@ -50,7 +50,7 @@ public partial class Blocky
         {
             yaw = m.yaw, cock = m.cock + (over ? 0.6 : 0), shake = m.shake + (Storm ? 1.2 : 0),
             pitch = m.pitch + nod * 0.13 + (low ? 0.13 : 0) + (Drained ? 0.08 : 0), roll = m.roll + musicK * Math.Sin(beat / 4) * 0.07 + (low ? 0.05 : 0),
-            lean = musicK * Math.Sin(beat / 4) * 0.22, bow = (low ? 0.2 : 0) + (Drained ? 0.1 : 0),
+            lean = m.lean + musicK * Math.Sin(beat / 4) * 0.22, bow = m.bow + (low ? 0.2 : 0) + (Drained ? 0.1 : 0),
             smile = m.smile + (low ? -0.7 : 0) + (over ? -0.25 : 0) + (bliss ? 0.35 : 0), brow = m.brow + (low ? -0.8 : 0) + (over ? -0.4 : 0),
             eye = m.eye ?? (low ? "sad" : Drained ? "flat" : Storm ? "tiny" : bliss ? "closed" : null), mark = m.mark, mouth = m.mouth ?? (Storm ? "wavy" : null),
         };
@@ -145,7 +145,7 @@ public partial class Blocky
     public void DrawBattery(Pen pen, Color rgb)
     {
         this.pen = pen;
-        double side = Spring("batteryAt", Away ? -DoorSide * (Place == Spot.Hide ? 0.3 : 1) : easel, 60, 16); if (batteryK < 0.02) return;
+        double side = Spring("batteryAt", Away ? -DoorSide * (Place == Spot.Hide ? 0.3 : 1) : easel, 60, 16); if (batteryK < 0.02) return; accent = rgb; if (Paper) { PaperBattery(side); return; }
         bool low = Energy < 0.2; double k = Clamp(batteryK, 0, 1.1) * (low ? 1 + Math.Sin(clock * 9) * 0.05 : 1);
         pen.Save(); pen.Ready(LETTERS); pen.Translate(side * 186, -206); pen.Scale(k, k);
         Brush c = Energy > 0.5 ? "#7ddf8c" : low ? "#ff5f6b" : "#ffd166";

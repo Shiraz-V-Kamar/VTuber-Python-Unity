@@ -9,7 +9,7 @@ using static Mapping;
 public partial class Blocky
 {
     public static readonly string[] NINJA = { "hand signs", "kunai", "shuriken", "fireball", "lightning hand", "wind ball", "water wave", "clones", "log swap", "earth wall", "shadow bind", "ice spikes" }; // Ctrl + Shift + 1 to 9, the rest: buttons
-    public static readonly string[] MASKS = { "ninja mask", "fox mask", "oni mask" };
+    public static readonly string[] MASKS = { "ninja mask", "fox mask", "oni mask", "anbu mask", "black cat mask" };
     public static readonly string[] CLANS = { "leaf", "sand", "mist", "cloud", "stone", "sound" };
     public string Mask, Clan = "leaf"; public bool Headband; double maskK, bandK; string mask;
     const double CAST = 1.15; // the hand signs take this long
@@ -182,14 +182,14 @@ public partial class Blocky
         foreach (int i in new[] { 0, 1 })
         {
             V P(double q, double w) { double wave = Math.Sin(clock * 3.2 + q * 4 + i) * 13 * q; return H(118 + q * (92 - i * 26), -72 + q * (58 + i * 44) + wave + w, -20, q * 0.8, swing); }
-            Fill(new[] { P(0, -12), P(0.5, -13), P(1, -15), P(0.92, 0), P(1, 14), P(0.5, 12), P(0, 10) }, i == 0 ? "#202b52" : "#2c3b6e", 3);
+            Fill(new[] { P(0, -12), P(0.5, -13), P(1, -15), P(0.92, 0), P(1, 14), P(0.5, 12), P(0, 10) }, Costume.EndsWith("black") ? (i == 0 ? "#121214" : "#232327") : i == 0 ? "#202b52" : "#2c3b6e", 3);
         }
     }
     void DrawBand(Func<double, double, double, double, V, V> H)
     {
         if (bandK < 0.02) return;
         double up = (1 - bandK) * -120; V[] P(double z, params double[] n) => Pts(n).Select(q => H(q.x, q.y + up, z * (1 - q.x / 150 * (q.x / 150)), 0, default)).ToArray();
-        Fill(P(44, -146, -88, -90, -100, 0, -104, 90, -100, 146, -88, 144, -54, 90, -64, 0, -68, -90, -64, -144, -54), "#2c3b6e", 6); Fill(P(44, 62, -103, 90, -100, 146, -88, 144, -54, 90, -64, 62, -66), "#202b52", 5);
+        Fill(P(44, -146, -88, -90, -100, 0, -104, 90, -100, 146, -88, 144, -54, 90, -64, 0, -68, -90, -64, -144, -54), Costume.EndsWith("black") ? "#232327" : "#2c3b6e", 6); Fill(P(44, 62, -103, 90, -100, 146, -88, 144, -54, 90, -64, 62, -66), Costume.EndsWith("black") ? "#151517" : "#202b52", 5);
         Fill(P(50, -62, -108, 62, -108, 66, -102, 66, -66, 62, -60, -62, -60, -66, -66, -66, -102), "#6d7690", 5); Fill(P(52, -60, -105, 60, -105, 62, -69, -62, -67), "#c9d1e2", 4); Fill(P(53, -50, -104, -24, -104, -40, -68, -60, -68), "#eef3fb", 2);
         foreach (int d in new[] { -1, 1 }) { pen.Arc(H(d * 54, -86 + up, 46, 0, default), 3.6); pen.Fill("#6d7690"); }
         V o = H(0, -86 + up, 52, 0, default); pen.Save(); pen.Translate(o.x, o.y); pen.Rotate(roll); pen.Scale(16, 16); Emblem(pen, Clan, "#2a3046"); pen.Restore();
@@ -197,7 +197,7 @@ public partial class Blocky
 
     void DrawMask(Func<double, double, double, V> F, Func<double, double, double, double, V, V> H, bool ears) // ears and horns come through the hair
     {
-        if (maskK < 0.03 || ears && mask == "ninja mask") return;
+        if (maskK < 0.03 || ears && (mask is "ninja mask" or "anbu mask")) return; // no ears on these
         double drop = (1 - maskK) * (mask == "ninja mask" ? 60 : -160), jd = open * 12; V[] P(double z, params double[] n) => Pts(n).Select(q => F(q.x, q.y + drop, z)).ToArray();
         pen.Save(); pen.Alpha = Clamp(maskK * 1.6);
         if (mask == "ninja mask")
@@ -208,21 +208,23 @@ public partial class Blocky
         }
         else
         {
-            bool fox = mask == "fox mask"; Brush face = fox ? "#fbf4ea" : "#c9202c", side = fox ? "#ddd0c6" : "#8d1420", paint = fox ? "#d8283a" : "#ffd166";
+            bool night = mask == "black cat mask", cat = night || mask == "anbu mask", fox = cat || mask == "fox mask"; Brush face = night ? "#26262a" : fox ? "#fbf4ea" : "#c9202c", side = night ? "#18181b" : fox ? "#ddd0c6" : "#8d1420", paint = fox ? "#d8283a" : "#ffd166";
             if (ears) {
-            if (fox) foreach (int d in new[] { -1, 1 }) { V[] E(params double[] n) => Pts(n).Select(q => H(d * q.x, q.y + drop, 30, 0, default)).ToArray(); Fill(E(30, -126, 78, -236, 126, -92), d > 0 ? side : face, 6); Fill(E(56, -128, 80, -200, 106, -104), paint, 4); }
+            if (cat) foreach (int d in new[] { -1, 1 }) { V[] E(params double[] n) => Pts(n).Select(q => H(d * q.x, q.y + drop, 30, 0, default)).ToArray(); Fill(E(24, -112, 40, -150, 104, -196, 134, -132, 130, -84), d > 0 ? side : face, 10); Fill(E(56, -122, 64, -146, 100, -172, 116, -130, 112, -104), paint, 6); }
+            else if (fox) foreach (int d in new[] { -1, 1 }) { V[] E(params double[] n) => Pts(n).Select(q => H(d * q.x, q.y + drop, 30, 0, default)).ToArray(); Fill(E(30, -126, 78, -236, 126, -92), d > 0 ? side : face, 6); Fill(E(56, -128, 80, -200, 106, -104), paint, 4); }
             else foreach (int d in new[] { -1, 1 }) { V[] E(params double[] n) => Pts(n).Select(q => H(d * q.x, q.y + drop, 34, 0, default)).ToArray(); Fill(E(40, -96, 78, -112, 112, -150, 116, -204, 134, -150, 118, -96, 84, -68), "#f2dfb4", 5); Fill(E(112, -150, 116, -204, 134, -150, 118, -96, 104, -84), "#cfae74", 4); }
             pen.Restore(); return; }
             Fill(P(16, -108, -70, -60, -102, 0, -108, 60, -102, 108, -70, 108, 0, 88, 56, fox ? 34 : 70, fox ? 104 : 118, fox ? 0 : 20, fox ? 122 : 128, fox ? 0 : -20, fox ? 122 : 128, fox ? -34 : -70, fox ? 104 : 118, -88, 56, -108, 0), face, 12);
             Fill(P(16, 62, -101, 108, -70, 108, 0, 88, 56, fox ? 34 : 70, fox ? 104 : 118, fox ? 6 : 26, fox ? 119 : 126, 44, 60, 74, 10), side, 8);
             foreach (int d in new[] { -1, 1 })
             {
+                if (night) Fill(P(19, d * 9, 9, d * 38, -28, d * 93, -42, d * 86, 2, d * 45, 22), paint, 5);
                 Fill(P(20, d * 16, 4, d * 40, -20, d * 84, -34, d * 78, -4, d * 44, 14), INK, 5); V e = F(d * 50 + gx * 8, -9 + gy * 5 + drop, 21); double lid = d < 0 ? blinkR : blinkL; if (lid < 0.7) { pen.Ellipse(e, 9, 8 * (1 - lid)); pen.Fill(fox ? "#ffd23f" : "#fff3c4"); }
                 Fill(P(21, d * 20, -34, d * 50, -54, d * 92, -62, d * 56, -42), paint, 3);
                 if (fox) for (int i = 0; i < 3; i++) Fill(P(20, d * 52, 34 + i * 13, d * (92 - i * 7), 26 + i * 17, d * 54, 40 + i * 13), paint, 2);
                 else { Fill(P(21, d * 30, 84, d * 44, 84, d * 38, 52), "#fff6df", 2); Fill(P(20, d * 62, 22, d * 92, 14, d * 82, 40), side, 4); }
             }
-            if (fox) { Fill(P(24, -12, 72, 12, 72, 0, 88), INK, 4); Fill(P(22, 0, -98, 13, -76, 0, -54, -13, -76), paint, 2); }
+            if (fox) { Fill(P(24, -12, 72, 12, 72, 0, 88), INK, 4); if (!cat) Fill(P(22, 0, -98, 13, -76, 0, -54, -13, -76), paint, 2); else foreach (double x in new[] { -22.0, 0, 22 }) Fill(P(22, x - 5, -98, x + 5, -98, x * 0.8, x == 0 ? -58 : -68), paint, 1); }
             else { Fill(P(20, -56, 78, 56, 78, 46, 102, -46, 102), INK, 6); for (int i = 0; i < 5; i++) Fill(P(21, -36 + i * 15, 80, -23 + i * 15, 80, -24 + i * 15, 93, -35 + i * 15, 93), "#fff6df", 2); foreach (int d in new[] { -1, 1 }) Fill(P(23, d * 34, 98, d * 50, 98, d * 45, 62), "#fff6df", 2); Fill(P(25, -16, 28, 0, 12, 16, 28, 10, 40, -10, 40), side, 5); }
         }
         pen.Restore();

@@ -39,7 +39,7 @@ public class Pen : IDisposable
     struct Vert { public Vector2 pos, uv; public Color col; }
     struct Op { public int pass, start, count; public bool clip; }
     struct State { public double a, b, c, d, e, f, alpha; public bool add, clip; }
-    const int FILL = 0, STROKE = 1, COVER = 2, SOFT = 4, CLIP = 6, UNCLIP = 7, TEXT = 8, IMAGE = 9, FIRE = 10; // passes of Pen.shader; +1 = add light
+    const int FILL = 0, STROKE = 1, COVER = 2, SOFT = 4, CLIP = 6, UNCLIP = 7, TEXT = 8, IMAGE = 9, FIRE = 10, MARKER = 11; // passes of Pen.shader; +1 = add light
 
     Vert[] verts = new Vert[1 << 17];
     int count;
@@ -54,9 +54,12 @@ public class Pen : IDisposable
     readonly CommandBuffer cmd = new();
     static readonly int StartId = Shader.PropertyToID("_Start");
     public int Width, Height;
+    public List<(Vector4 box, Color ink)> Written = new(); // where small text is, so that the looks keep it readable
 
     public double Alpha { get => s.alpha; set => s.alpha = value; }
     public bool Add { get => s.add; set => s.add = value; }
+    public bool Multiply; // felt marker: the next fills make what is there darker. Only over something solid
+    public double Wobble; // 0..1: lines get thicker and thinner, like drawn by hand
     public bool Butt; // flat line ends instead of round
     public (double on, double off, double shift)? Dash;
 
@@ -64,8 +67,8 @@ public class Pen : IDisposable
 
     public void Begin(int w, int h)
     {
-        Width = w; Height = h; count = 0; ops.Clear(); saved.Clear();
-        s = new State { a = 1, d = 1, alpha = 1 }; Butt = Loud = false; Dash = null;
+        Width = w; Height = h; Written = new(); count = 0; ops.Clear(); saved.Clear();
+        s = new State { a = 1, d = 1, alpha = 1 }; Butt = Loud = Hand = Multiply = false; Wobble = 0; Dash = null; Face = null;
     }
 
     public void End(RenderTexture target, Color clear, bool over = false) // over: draw on top of what is there
@@ -153,9 +156,12 @@ public class Pen : IDisposable
 
     // ---------- text ----------
     const int INK = 64; // letter size in the font picture
-    static Font font, big;
+    static Font font, big, hand;
     public bool Loud; // the heavy letters; one kind per picture, set it before the first Text
-    Font Type => Loud ? big != null ? big : big = Font.CreateDynamicFontFromOSFont(new[] { "Impact", "Arial Black", "Arial" }, INK) : font != null ? font : font = Font.CreateDynamicFontFromOSFont(new[] { "Segoe UI", "Arial" }, INK);
+    bool twice; public bool Hand; // handwriting, for the paper puppet
+    public string Face; static readonly Dictionary<string, Font> faces = new(); // letters by name, one kind per picture
+    Font Face_() => faces.TryGetValue(Face, out var f) && f != null ? f : faces[Face] = Font.CreateDynamicFontFromOSFont(new[] { Face, "Segoe UI", "Arial" }, INK);
+    Font Type => Face != null ? Face_() : Hand ? hand != null ? hand : hand = Font.CreateDynamicFontFromOSFont(new[] { "Ink Free", "Segoe Print", "Comic Sans MS", "Segoe UI" }, INK) : Loud ? big != null ? big : big = Font.CreateDynamicFontFromOSFont(new[] { "Impact", "Arial Black", "Arial" }, INK) : font != null ? font : font = Font.CreateDynamicFontFromOSFont(new[] { "Segoe UI", "Arial" }, INK);
     public void Ready(string all) => Type.RequestCharactersInTexture(all, INK, FontStyle.Bold); // before the first Text of a picture: new letters may move the old ones
     public double Wide(string t, double size)
     {
@@ -165,7 +171,7 @@ public class Pen : IDisposable
     }
     public void Text(string t, double x, double y, double size, Color c) // x = left, y = the line it stands on
     {
-        Ready(t); double k = size / INK; int at = count; c.a *= (float)s.alpha;
+        Ready(t); double k = size / INK, x0 = x; int at = count; c.a *= (float)s.alpha;
         foreach (char ch in t)
         {
             if (!Type.GetCharacterInfo(ch, out var g, INK, FontStyle.Bold)) continue;
@@ -174,7 +180,10 @@ public class Pen : IDisposable
             verts[i].uv = verts[i + 3].uv = g.uvTopLeft; verts[i + 1].uv = g.uvTopRight; verts[i + 2].uv = verts[i + 4].uv = g.uvBottomRight; verts[i + 5].uv = g.uvBottomLeft;
             x += g.advance * k;
         }
-        Op_(TEXT, at);
+        if (Hand && !twice) { twice = true; Text(t, x0 + size * 0.035, y, size, new Color(c.r, c.g, c.b, c.a / (float)Math.Max(1e-3, s.alpha))); twice = false; } // a thicker pen
+        Op_(TEXT, at); if (twice || size > 40 || c.a < 0.3f) return;
+        V a = T((x0, y - size * 0.95)), b = T((x, y - size * 0.95)), d = T((x, y + size * 0.3)), e = T((x0, y + size * 0.3));
+        Written.Add((new Vector4((float)Math.Min(Math.Min(a.x, b.x), Math.Min(d.x, e.x)), (float)Math.Min(Math.Min(a.y, b.y), Math.Min(d.y, e.y)), (float)Math.Max(Math.Max(a.x, b.x), Math.Max(d.x, e.x)), (float)Math.Max(Math.Max(a.y, b.y), Math.Max(d.y, e.y))), c));
     }
 
     // ---------- picture ----------
@@ -317,13 +326,13 @@ public class Pen : IDisposable
             }
             Band(Math.Min(t0, 0), 0, b.a, b.a); Band(0, b.mid, b.a, b.b); Band(b.mid, 1, b.b, b.c); Band(1, Math.Max(t1, 1), b.c, b.c);
         }
-        Op_(s.add ? COVER + 1 : COVER, at);
+        Op_(Multiply ? MARKER : s.add ? COVER + 1 : COVER, at);
     }
 
     readonly List<V> run = new();
     public void Stroke(Brush b, double width)
     {
-        double r = width * Unit / 2;
+        double r = width * Unit / 2 * (1 + Wobble);
         int at = count;
         for (int k = 0; k < subs.Count; k++)
         {
@@ -332,7 +341,7 @@ public class Pen : IDisposable
             for (int i = a; i < z; i++) if (run.Count == 0 || Len(run[^1], pts[i]) > 0.01) run.Add(pts[i]);
             bool closed = subs[k].closed;
             if (closed && run.Count > 1 && Len(run[0], run[^1]) <= 0.01) run.RemoveAt(run.Count - 1);
-            if (Dash is { } d) Dashes(run, closed, d.on * Unit, d.off * Unit, d.shift * Unit, r); else Line(run, closed, r);
+            if (Dash is { } d) Dashes(run, closed, d.on * Unit, d.off * Unit, d.shift * Unit, r); else Line(run, closed, width * Unit / 2);
         }
         Op_(STROKE, at);
         if (count > at) Cover(b, r + 1);
@@ -364,27 +373,27 @@ public class Pen : IDisposable
         if (ink && piece.Count > 1) Line(piece, false, r);
     }
 
-    void Line(List<V> p, bool closed, double r)
+    void Line(List<V> p, bool closed, double w)
     {
-        int n = p.Count;
+        int n = p.Count; double R(int i) => Wobble == 0 ? w : w * (1 + Wobble * Math.Sin(i * 0.33 + n));
         if (n == 0) return;
-        if (n == 1) { if (!Butt) Pie(p[0], 0, Math.PI * 2, r); return; }
+        if (n == 1) { if (!Butt) Pie(p[0], 0, Math.PI * 2, w); return; }
         int segs = closed ? n : n - 1;
         for (int i = 0; i < segs; i++)
         {
             V a = p[i], b = p[(i + 1) % n];
-            double l = Len(a, b), nx = -(b.y - a.y) / l * r, ny = (b.x - a.x) / l * r;
-            Quad((a.x + nx, a.y + ny), (b.x + nx, b.y + ny), (b.x - nx, b.y - ny), (a.x - nx, a.y - ny), default);
+            double l = Len(a, b), nx = -(b.y - a.y) / l, ny = (b.x - a.x) / l, r = R(i), q = R((i + 1) % n);
+            Quad((a.x + nx * r, a.y + ny * r), (b.x + nx * q, b.y + ny * q), (b.x - nx * q, b.y - ny * q), (a.x - nx * r, a.y - ny * r), default);
             if (i + 1 < segs || closed) // round corner on the outer side
             {
                 V c = p[(i + 2) % n];
                 double a0 = Math.Atan2(b.y - a.y, b.x - a.x), turn = Math.IEEERemainder(Math.Atan2(c.y - b.y, c.x - b.x) - a0, Math.PI * 2);
-                Pie(b, a0 - Math.Sign(turn) * Math.PI / 2, turn, r);
+                Pie(b, a0 - Math.Sign(turn) * Math.PI / 2, turn, q);
             }
         }
         if (closed || Butt) return;
-        Pie(p[0], Math.Atan2(p[1].y - p[0].y, p[1].x - p[0].x) + Math.PI / 2, Math.PI, r);
-        Pie(p[n - 1], Math.Atan2(p[n - 1].y - p[n - 2].y, p[n - 1].x - p[n - 2].x) - Math.PI / 2, Math.PI, r);
+        Pie(p[0], Math.Atan2(p[1].y - p[0].y, p[1].x - p[0].x) + Math.PI / 2, Math.PI, R(0));
+        Pie(p[n - 1], Math.Atan2(p[n - 1].y - p[n - 2].y, p[n - 1].x - p[n - 2].x) - Math.PI / 2, Math.PI, R(n - 1));
     }
 
     void Pie(V o, double from, double sweep, double r)

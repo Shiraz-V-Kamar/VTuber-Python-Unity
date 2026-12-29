@@ -11,11 +11,11 @@ public class Cue { public double at; public string kind, what; }
 
 public class Timeline
 {
-    // scene, mood, does, wear and stand last until the next one of their kind; the others happen once.
-    public static readonly string[] KINDS = { "scene", "mood", "does", "pose", "wear", "stand", "effect", "popup", "bubble", "sound" };
+    // scene, look, mood, does, wear, stand, hand, camera and layout last until the next one of their kind; the others happen once.
+    public static readonly string[] KINDS = { "scene", "look", "mood", "does", "pose", "hand", "wear", "stand", "effect", "popup", "bubble", "sound", "camera", "video", "layout" };
     public static readonly string[] ONCE = { "effect", "popup", "bubble", "sound" };
     public static readonly string[] DOES = { "nothing", "overthink", "code", "draw", "read", "watch", "gloomy", "desk", "typing", "peek", "hide" };
-    public static readonly string[] WEAR = { "hood on", "hood off", "horns on", "horns off", "halo on", "halo off", "headset on", "headset off", "music on", "music off", "battery on", "battery off", "headband on", "headband off", "ninja mask on", "ninja mask off", "fox mask on", "fox mask off", "oni mask on", "oni mask off" };
+    public static readonly string[] WEAR = new[] { "hood on", "hood off", "horns on", "horns off", "halo on", "halo off", "headset on", "headset off", "music on", "music off", "battery on", "battery off", "headband on", "headband off", "hokage hat on", "hokage hat off" }.Concat(Blocky.MASKS.SelectMany(m => new[] { m + " on", m + " off" })).Concat(Blocky.COSTUMES.Select(c => "costume " + c)).ToArray();
     public static readonly string[] STAND = { "left", "middle", "right" };
 
     // Words that start something he keeps doing. Add your own; two or more words = said right after each other.
@@ -75,6 +75,7 @@ public class Timeline
         {
             if (raw.StartsWith("```")) continue; // an answer copied from a chat
             var m = LINE.Match(raw); string kind = m.Groups["kind"].Value.ToLowerInvariant(), what = m.Groups["what"].Value.Trim(); double at = 0; bool ok = m.Success && KINDS.Contains(kind);
+            if (kind == "wear" && what.ToLowerInvariant() is "paper on" or "paper off") (kind, what) = ("look", what.EndsWith("n") ? Looks.PAPER : Looks.BLOCKY); // how it was written before there were more looks
             if (ok && m.Groups["clock"].Success) { ok = Time(m.Groups["clock"].Value, out at); if (ok && words != null) near = words.Count(w => w.at < at); }
             else if (ok) { int i = words == null ? -1 : Find(m.Groups["say"].Value, words, near); ok = i >= 0; if (ok) { near = i; at = Math.Max(0, words[i].at - 0.05); } }
             if (ok) line.list.Add(new Cue { at = at, kind = kind, what = kind == "bubble" ? what : what.ToLowerInvariant() }); else line.odd.Add(raw);

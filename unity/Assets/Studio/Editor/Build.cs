@@ -57,6 +57,12 @@ public static class Build
         var brow = S(("browDownLeft", 0.7), ("browDownRight", 0.7));
         Assert(Mapping.ReadMood(brow, none) == "rage" && Mapping.ReadMood(brow, S(("browDownLeft", 0.6), ("browDownRight", 0.6))) == "calm", "rage only against the resting face");
 
+        Reading Look(double x, float smile) => new() { x = x, scores = S(("mouthSmileLeft", smile)) };
+        var middle = FaceVideo.Middle(new List<Reading> { Look(0.1, 0.1f), Look(0.9, 0.2f), Look(0.2, 0.9f) });
+        Assert(middle.x == 0.2 && Math.Abs(middle.scores.Get("mouthSmileLeft") - 0.2) < 1e-6, "one odd moment does not change how you look on average");
+        var sheet = new Cutout(); sheet.Ink(Cutout.P(-50, -50, 50, -50, 50, 50, -50, 50), closed: true); sheet.Snip(20);
+        Assert(sheet.Low > 50 && sheet.High < -50, "the scissors go round the drawing");
+
         // A 1000x1000 picture: face centred at 500,400 and 300 px tall = 1 unit per pixel
         var marks = new Dictionary<int, V> { [10] = (500, 250), [152] = (500, 550), [234] = (400, 400), [454] = (600, 400) };
         var frame = Hands.FaceFrame(i => marks[i]);
@@ -108,10 +114,43 @@ public static class Build
         var round = new Drawing(Drawings.Trace(ring, 100, 100)); double around = 2 * Math.PI * 30 * 1.56; // one ring, as long as it should be
         Assert(round.lines.Length == 1 && round.long_ > around * 0.93 && round.long_ < around * 1.1, $"a ring is traced: {round.lines.Length} lines, {round.long_:0} of {around:0}");
         Assert(Drawings.Read("0,0 100,100 / #ff0000 0,0 50,0 50,50") is { lines: { Length: 2 } } two && two.lines[1].Length == 4 && two.fills[0] == null && two.fills[1] == Color.red && Drawings.Read("hello") == null, "a drawing from text");
+        foreach (var look in Looks.ALL)
+        {
+            Assert(look.colors.Split(' ').Length == 11 && (look.tones == null || look.tones.Length == 12), "colors of the look " + look.name);
+            if (look.name != "code") foreach (var shape in new[] { "wide", "tall" }) Assert(File.Exists($"{Application.streamingAssetsPath}/styles/{look.name} {shape}.jpg"), $"background {look.name} {shape}");
+        }
+        Assert(Looks.PartName("1c1220") == "hair" && Looks.PartName("bd7d55") == "skin" && Looks.PartName("2b2b2f") == "coat" && Looks.PartName("ffaa22") == "other", "the parts of him are known by their colors");
+        Assert(Timeline.Parse("0:01 wear paper on\n0:02 look manga").Write() == "0:01.00 look paper puppet\n0:02.00 look manga\n", "looks on the timeline");
+        foreach (var (look, _, _, _) in Boards.ALL)
+        {
+            var kept = JsonUtility.FromJson<Board>(JsonUtility.ToJson(new Board { look = look, notes = Boards.Original(look) }));
+            Assert(Looks.Number(look) >= 0 && kept.notes.Count > 5 && kept.notes.All(n => n.text != "" || Boards.PICS.Any(p => p.name == n.pic)), "the writing of " + look + " can be saved");
+        }
+        Assert(Timeline.Parse("0:01 wear costume black denim\n").Write() == "0:01.00 wear costume black denim\n", "costumes on the timeline");
         string guide = Resources.Load<TextAsset>("AI Guide").text; // the guide names everything there is
-        foreach (var n in Scenes.NAMES.Concat(Moments.ALL.Select(m => m.name).Where(m => m != "shout")).Concat(Moments.SHOUTS).Concat(Moments.SEALS).Concat(Character.MOOD_NAMES).Concat(Timeline.DOES).Concat(Blocky.IDEAS.Select(d => "draw " + d.name)).Concat(Timeline.WEAR).Concat(Timeline.STAND).Concat(Blocky.POSES.Select(p => p.name)).Concat(Resources.LoadAll<ParticleSystem>("Effects").Select(p => p.name.Substring(2))).Concat(Cards.KEYS.Select(k => k.name).Where(k => k != "bubble")).Concat(Sounds.KEYS.Select(k => k.name)))
+        foreach (var n in Scenes.NAMES.Concat(Looks.NAMES).Concat(Moments.ALL.Select(m => m.name).Where(m => m != "shout")).Concat(Moments.SHOUTS).Concat(Moments.SEALS).Concat(Character.MOOD_NAMES).Concat(Timeline.DOES).Concat(Blocky.IDEAS.Select(d => "draw " + d.name)).Concat(Timeline.WEAR).Concat(Timeline.STAND).Concat(LayoutKey.NAMES.Select(n => "layout " + n)).Concat(Blocky.POSES.Select(p => p.name)).Concat(Resources.LoadAll<ParticleSystem>("Effects").Select(p => p.name.Substring(2))).Concat(Cards.KEYS.Select(k => k.name).Where(k => k != "bubble")).Concat(Sounds.KEYS.Select(k => k.name)))
             Assert(guide.Contains("`" + n + "`"), "the AI guide misses " + n);
         Assert(Moments.Known("shout wow") && Moments.Word("shout wow") == "WOW" && !Moments.Known("shout") && !Moments.Known("shout ") && !Moments.Known("shout one that is too long") && Moments.Known("cut in"), "anime moments");
+        // Films on the timeline
+        var film1 = ClipKey.Read("\"my trip.mp4\" from 2 to 6.5 at 0.25 0.5 size 0.5 crop 0.1 0 0.2 0 sound 0.8 behind");
+        Assert(film1 is { file: "my trip.mp4", from: 2, to: 6.5, x: 0.25, size: 0.5, r: 0.2, sound: 0.8, behind: true } && ClipKey.Read(film1.Write()).Write() == film1.Write() && film1.Length(5) == 3 && ClipKey.Read("a.mp4").Write() == "\"a.mp4\"", "a film as text");
+        foreach (var bad in new[] { "a.mp4 from", "a.mp4 at 1", "a.mp4 size nan", "a.mp4 upside down" }) Assert(ClipKey.Read(bad) == null, "nonsense about a film: " + bad);
+        film1.Into(new Rect(0.5f, 0, 0.5f, 1), false, 1920, 1080, 16 / 9.0); var fits = film1.Seen(1920, 1080, 16 / 9.0); Assert(Math.Abs(fits.x - 960) < 1 && Math.Abs(fits.width - 960) < 1 && Math.Abs(fits.center.y - 540) < 1, "a cropped film fits its box: " + fits);
+        // Who gets how much of the picture
+        var lay = LayoutKey.Read("explain him 0.4 at 0.2 0.3 size 0.5"); Assert(lay.Write() == "explain him 0.4 at 0.2 0.3 size 0.5" && new LayoutKey { how = "explain" }.Write() == "explain" && LayoutKey.Read("explain him") == null && LayoutKey.Read("sideways") == null && LayoutKey.Read("box size nan") == null, "a layout as text");
+        Rect low = lay.His(1080, 1920), above = lay.Films(1080, 1920), corner = lay.His(1920, 1080); Assert(Math.Abs(low.height - 768) < 1 && Math.Abs(above.yMax - low.y) < 0.01 && Math.Abs(corner.width - 540) < 1 && corner.width == corner.height && lay.Films(1920, 1080).width == 1920, "one layout fits tall and wide");
+        foreach (var edge in new[] { "box at 0 0 size 1", "box at 1 1", "split him 5" }) { var part = LayoutKey.Read(edge).His(1920, 1080); Assert(part.x >= 0 && part.y >= 0 && part.xMax <= 1920.01f && part.yMax <= 1080.01f, "he stays in the picture: " + edge); }
+        // Hand keys, and doing a part again
+        var hands2 = Timeline.Parse("0:01 hand left -100 100 0 open\n0:03 hand left -200 0\n0:05 hand left free\n0:01 hand right 7\n").list;
+        Assert(HandKey.At(hands2, true, 0.5) == null && HandKey.At(hands2, true, 2) is { x: -150, y: 50, kind: "open" } && HandKey.At(hands2, true, 4).x == -200 && HandKey.At(hands2, true, 6) == null && HandKey.At(hands2, false, 2) == null, "a hand between two keys");
+        Assert(HandKey.Read(HandKey.Write(false, new Grip { on = true, x = 12, y = -40, turn = 0.5f, kind = "peace", turned = true }), out bool isLeft, out var same) && !isLeft && same.x == 12 && same.turned && same.kind == "peace" && !HandKey.Read("left nan 3", out _, out _), "hand key text");
+        var script = Timeline.Parse("0:01 mood joy\n0:03 pose wave\n0:05 mood sad\n0:08 effect stars").list; var mine = Timeline.Parse("0:00.50 mood rage\n0:01 hand left 1 2").list;
+        string Again(bool keep, double len) => new Timeline { list = Splice.Lines(script, mine, 2, 4, len, keep) }.Write();
+        Assert(Again(true, 4) == "0:01.00 mood joy\n0:02.50 mood rage\n0:03.00 hand left 1 2\n0:04.00 pose wave\n0:06.00 mood joy\n0:06.00 hand left free\n0:07.00 mood sad\n0:10.00 effect stars\n", "a longer part: " + Again(true, 4));
+        Assert(!Again(false, 1).Contains("wave") && Again(false, 1).Contains("0:07.00 effect stars"), "a shorter part without the script");
+        Assert(new Timeline { list = Splice.Lines(Timeline.Parse("0:00 wear costume jacket\n0:05 pose wave").list, new(), 0, 2, 3, false) }.Write() == "0:03.00 wear costume jacket\n0:06.00 pose wave\n", "what began in an emptied part comes back after it");
+        var sounds = Splice.Sound(Enumerable.Repeat(0.5f, 48000).ToArray(), 12000, 24000, Enumerable.Repeat(-0.5f, 24000).ToArray()); Assert(sounds.Length == 60000 && sounds[6000] == 0.5f && sounds[24000] == -0.5f && sounds[50000] == 0.5f && Math.Abs(sounds[12000]) < 0.01f, "the new sound sits in its place");
+        var hush = new float[96000]; for (int i = 40000; i < 60000; i++) hush[i] = 0.3f; var (sa, sb) = Splice.Spoken(hush); Assert(sa < 40000 && sa > 30000 && sb > 60000 && sb < 72000 && Splice.Spoken(new float[9000]) == (0, 0), "silence round the words is left out");
         Assert(line.At("mood", 0.5) == null && line.At("mood", 30) == "joy" && line.At("does", 62.5) == "code", "timeline at a time");
         Assert(Timeline.Clock(59.999) == "1:00.00", "timeline clock");
         var filled = Timeline.Fill("i was coding and coding was amazing now i am sad".Split(' ').Select((w, i) => (1.0 + i, w)).ToList(), new(), 2.5, 60);
@@ -149,13 +188,46 @@ public static class Build
         void Live(double open, double sec) { for (int i = 0; i < sec * 30; i++) shy.Update(1 / 30.0, new Face { open = open }, "calm", 0, 0, 0, 0, quiet, true, false); }
         Live(0.5, 26); bool empty = shy.Drained && shy.Energy < 0.03; shy.Place = Blocky.Spot.Hide; Live(0, 3); bool still = shy.Drained; Live(0, 6);
         if (!empty || !still || shy.Drained || shy.Energy < 0.99) throw new Exception($"Check failed: battery {empty} {still} {shy.Energy}");
+        // Own poses: he is where a posture says at its time, glides between, goes round, and a file with nonsense does no harm
+        var own = new OwnMove { sec = 2, steps = new() { new Posture { x = 100, eye = "happy", L = new Grip { on = true, x = -50, y = 10, kind = "open" } }, new Posture { at = 1, x = 200, near = 2 } } };
+        Assert(own.At(0).x == 100 && own.At(1).x == 200 && Math.Abs(own.At(0.5).x - 150) < 0.01 && own.At(0.5).eye == "happy" && own.At(0.5).L.kind == "open" && own.At(1.5).x == 200 && own.At(9).near == 2, "own pose in time");
+        own.emotion = true; Assert(Math.Abs(own.At(1.5).x - 150) < 0.01 && Math.Abs(own.At(2.5).x - 150) < 0.01 && double.IsPositiveInfinity(own.Lasts), "own emotion goes round");
+        Assert(Moves.Read("a", JsonUtility.ToJson(own)) is { } again && JsonUtility.ToJson(again) == JsonUtility.ToJson(own), "own pose from its file");
+        Assert(Moves.Read("a", "{ hello") == null && Moves.Read("a", "{}") == null && Moves.Read("a", "") == null && Moves.Read("a", "{\"sec\":-5,\"rounds\":999,\"steps\":[{\"at\":77,\"x\":1e30,\"near\":-3,\"eye\":\"nose\",\"L\":{\"on\":true,\"kind\":\"foot\",\"y\":-9999}}]}") is { sec: 0.2f, rounds: 20 } odd && odd.steps[0] is { x: 700, near: 0.3f, eye: "", at: 0.2f } && odd.steps[0].L is { kind: "fist", y: -500 }, "own pose with nonsense");
+        foreach (var p in Blocky.POSES) { var c = Blocky.ToPosture(p.name, false); var was = JsonUtility.ToJson(c); Assert(new OwnMove { steps = new() { c } }.Clean() && (JsonUtility.ToJson(c) == was), "copy of " + p.name); }
+        foreach (var n in Character.MOOD_NAMES) Assert(new OwnMove { steps = new() { Blocky.ToPosture(n, true) } }.Clean(), "copy of " + n);
+        Assert(Moves.Tidy("  My  Pöse! 2 ") == "my p se 2" && !Moves.Free("wave") && !Moves.Free("joy") && !Moves.Free("") && !Moves.Free("3") && Moves.Free("my wave"), "own names");
+        bool Knows(string n) => n is "joy" or "jump 2"; Assert(Moves.Split("joy 1.8", Knows) == ("joy", 1.8) && Moves.Split("jump 2", Knows) == ("jump 2", null) && Moves.Split("jump 2 9", Knows) == ("jump 2", 3) && Moves.Split("sad 2", Knows) == ("sad 2", null), "strength in the timeline");
+        var bent = new Blocky { Posing = new Posture { spin = 1, stretch = 1.7f, near = 3, x = 50 } }; for (int i = 0; i < 90; i++) bent.Update(1 / 30.0, new Face(), "calm", 0, 0, 0, 0, quiet, true, false);
+        V back = bent.Unplaced(bent.Placed((30, -70))); Assert(Math.Abs(back.x - 30) < 1e-6 && Math.Abs(back.y + 70) < 1e-6 && Math.Abs(bent.Near - 3) < 0.01 && Math.Abs(bent.PlaceX - 50) < 0.1, "the mouse finds him");
+        string shelf = Path.Combine(Path.GetTempPath(), "avatar_moves_" + Guid.NewGuid().ToString("N"));
+        try
+        {
+            own.name = "my jump"; Moves.Save(shelf, own); Moves.Save(shelf, own); File.WriteAllText(Path.Combine(shelf, "broken.json"), "{"); File.WriteAllText(Path.Combine(shelf, "joy.json"), JsonUtility.ToJson(own));
+            Assert(string.Join(",", Moves.Load(shelf)) == "broken,joy" && string.Join(",", Moves.Names(true)) == "my jump" && Moves.Next("my jump") == "my jump 2" && Directory.GetFiles(shelf).Length == 3, "own poses in the folder");
+            Assert(SoundOut.Find(new[] { "Line 1", "Microphone (2- fifine Microphone)" }, "Microphone (fifine Microphone)") == "Microphone (2- fifine Microphone)" && SoundOut.Find(new[] { "Speakers (Realtek(R) Audio)" }, "Speakers (fifine Microphone)") == null && SoundOut.Find(new[] { "Line 1" }, "") == null, "a device in another USB port is found again");
+            Assert(Moves.Next("broken", shelf) == "broken 2", "a pose file that cannot be read is not replaced");
+        }
+        finally { Moves.All.Clear(); Directory.Delete(shelf, true); }
+        // Kept faces: the same after saving; live pictures land in the nearest slot
+        string faceFile = Path.Combine(Path.GetTempPath(), "avatar_check_" + Guid.NewGuid().ToString("N") + ".face");
+        try
+        {
+            var face1 = new Reading { scores = S(("jawOpen", 0.5), ("mouthPucker", 0.25)), x = 0.1, side = 2, hands = new() { new FoundHand { left = true, sign = "fist", points = new[] { new P3(1, 2, 3) } } } };
+            var slots = FaceVideo.Grid(new() { (0.02, face1), (0.5, new Reading { scores = none }) }, 0, 1); Assert(slots.Count == 15 && slots[0] == face1 && slots[3] == face1 && slots[14].scores == null, "faces in slots");
+            new FaceVideo(slots, new Reading { x = 7 }).Save(faceFile); var reread = FaceVideo.Open(faceFile); var back1 = reread.All()[0];
+            Assert(reread.All().Count == 15 && reread.Rest.x == 7 && reread.All()[14].scores == null && Math.Abs(back1.scores.Get("mouthPucker") - 0.25) < 1e-6 && back1.side == 2 && back1.hands[0].left && back1.hands[0].sign == "fist" && back1.hands[0].points[0].z == 3, "a face file comes back the same");
+        }
+        finally { File.Delete(faceFile); }
         // Videos: both kinds come out whole, as long as the pictures, also when the microphone stopped early; a second take never replaces the first
         string spot = Path.Combine(Path.GetTempPath(), "avatar_check_" + Guid.NewGuid().ToString("N"));
         try
         {
             var takes = new[] { false, true, false }.Select(clear => new Recorder(spot, 64, 64, clear, true)).ToArray(); var grey = new Unity.Collections.NativeArray<byte>(64 * 64 * 4, Unity.Collections.Allocator.Temp);
             for (int i = 0; i < 2; i++) { takes[i].Sound(new float[4800], 4800); takes[i].CatchUp(0.3); takes[i].CatchUp(1.5); takes[i].Frame(grey, 45); }
+            string alone = Path.Combine(spot, "alone.kept"); takes[0].Keep = alone;
             var made = takes.Take(2).Select(r => r.Stop(80).Result).ToArray(); grey.Dispose();
+            Assert(new FileInfo(alone).Length > 100000, "the voice alone is kept"); File.Delete(alone);
             foreach (var f in Directory.GetFiles(spot, "*.mp4").Concat(Directory.GetFiles(spot, "*.mov")).Concat(Directory.GetFiles(spot, "*.webm"))) Assert(Math.Abs(Voice.Sound(f).Length / (double)Recorder.RATE - 1.45) < 0.1, "length of " + f);
             bool nothing = false; try { takes[2].Stop(0).Wait(); } catch (AggregateException) { nothing = true; }
             Assert(nothing && made[0] != made[1] && Directory.GetFiles(spot).Length == 3, "three takes in one second: " + string.Join(", ", Directory.GetFiles(spot).Select(Path.GetFileName)));

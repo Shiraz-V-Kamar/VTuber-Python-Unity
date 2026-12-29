@@ -31,11 +31,12 @@ Needs Unity 6000.3.6f1 and [ffmpeg](https://ffmpeg.org) on the PATH.
 
 | Tab | What is in it |
 |---|---|
-| Talk | Voice file, wide or tall, background |
+| Talk | Voice or face video, film yourself, wide or tall, background |
 | Act | Moods, standing, pointing, pictures, things he does, poses, ninja |
-| Look | Hood, horns, halo, masks, headband, zoom, glow color |
+| Pose | Make your own poses, animations and emotions |
+| Look | **21 ways to draw him (F10)**, hood, horns, halo, masks, headband, zoom, glow color |
 | Extras | Pop-ups, sounds, anime moments, effects |
-| Setup | Camera, microphone, hands, hand signs, mirror, voice delay |
+| Setup | Camera on or off, which camera, microphone and speakers, small camera picture, hands, hand signs, mirror, voice delay |
 
 ### The blocky character
 
@@ -71,6 +72,40 @@ A big smile, a shocked face or an angry face changes the mood and plays its pose
 **Make your own effect in Unity:** copy a prefab in `unity/Assets/Studio/Resources/Effects`, change its Particle System, and name it key, space, name (`. leaves`). A capital letter means Shift. It gets a key and a button by itself. Order in Layer below 0 draws it behind the character. Then build again. These effects also work on the other characters.
 
 Shapes, poses and moods are in `Blocky.cs`. Mask and goggles are for the characters below only.
+
+### Move him with the mouse
+
+Point at him in the picture. Dots appear. It works any time, also while you record.
+
+| Drag | What it does | When you let go |
+|---|---|---|
+| White dot, or his body | Moves him: up, down, left, right | He stays there |
+| Blue dot | Turns his head | Goes back |
+| Yellow dot | Tilts his head | Goes back |
+| Green dots | Moves a hand | Goes back |
+| Purple dot | Leans and bows | Goes back |
+
+The mouse wheel brings him closer or farther. **Put him back** undoes the place and the size.
+
+### How strong
+
+In the **Act** tab, **How strong is...** sits under the moods. 0 is almost nothing, 1 is normal, 3 is far too much: bigger face, eyes and head. Each emotion remembers its own. **How big are his poses** does the same for poses.
+
+In the timeline: click a mood or a pose, then use its **How strong** slider. In the text file it is a number: `0:12.40 mood joy 1.8`.
+
+### Make your own poses, animations and emotions
+
+1. Open the **Pose** tab. Press **New pose** or **New emotion**, or pick a ready one to start from.
+2. Drag the dots on him. The sliders do the rest: face, eyes, size, stretch, turning over, what his hands hold.
+3. For an animation press **+ Next posture** and drag him into the next one. Repeat. He moves from one to the next.
+4. **Space** plays it. Drag a dot on the bar to change its time. **Length** makes all of it faster or slower.
+5. Give it a name, press **Rename**, then **Done**.
+
+It now has a button in the **Act** tab and a place in the timeline. A pose happens once (or as often as **Plays** says). An emotion goes on until the next one.
+
+Everything is saved by itself in `Videos/Avatar/Moves`, one file each. **Ctrl Z** takes a change back.
+
+A copy of a ready pose has how he stands, not how he moves.
 
 ### Hood, horns, halo and headset
 
@@ -239,17 +274,174 @@ Pose and effect keys also make a sound. You can switch that off.
 **Your own sounds:** press **Add my own sounds**, put files in, press **Load them**. Each file gets a button. For a key too, start the file name with a free key and a space: `( boing.mp3`. A file named like a built-in sound (`pop.mp3`) replaces it.
 Wear headphones, or the microphone records the sounds a second time.
 
+### Record first, change it afterwards
+
+Every recording opens on the timeline by itself, under the picture. Three ways to make one, all in the **Talk** tab:
+
+| You want | Press |
+|---|---|
+| Voice and acting at once | The big **Record** button, then **Stop** |
+| Voice first, acting later | **Only my voice, I act later**, then **Act along** on the timeline |
+| A real video of you as well | **Film myself** |
+
+1. Press **Test my microphone** first. It records 3 seconds and plays them back.
+2. Record. Your voice, your face and the keys you press are all kept.
+3. On the timeline: click a block to change it, drag it to move it, or add one with the **Add** buttons.
+4. **Act along** plays your voice while you act on top, from the white line on. Your new face replaces the old one for that part; the keys you press are added. **Undo** takes both back.
+5. Press **Export video** for the final video.
+
+- Kept in the voice folder: `take_...wav` (voice), `.timeline.txt` (what he does) and `.face` (your face as numbers, no picture). An older one is in the list under **Change a recording**.
+- Without a microphone, Record saves only the video: there is no voice to put on a timeline.
+- Pictures you show while recording (hold up, big) are in the video, but not on the timeline.
+- **Record** is always you, live. **Export video** is always the recording on the timeline.
+
+**Do one part again**
+
+1. Click the wave where the part begins. Press **Retake a part**. Drag the two yellow edges (or hold **Shift** and drag over the wave).
+2. Pick one:
+
+| Button | What happens |
+|---|---|
+| **Act it again** | Your voice stays. You hear 2 seconds before, then you act: new face, new keys, only in the part. It stops by itself |
+| **Say it again** | You hear 2 seconds before, then you speak. **Space** when you are done. Longer or shorter is fine, the rest moves along |
+| **Camera off here** | Your filmed face does not move him in this part. Press it again to switch it back on |
+
+- **Keep the script** on: what was planned in the part stays, and your acting goes on top. Off: the part is emptied first.
+- After the part, mood, scene and the rest go on as planned.
+- **Say it again** makes a new recording, "retake 1", in the list. The old one stays as it was.
+- The green line in the **Camera** row shows where your face was filmed.
+- **See me live**, on the picture, goes from the paused timeline back to your camera.
+
+**Your own videos in the picture**
+
+1. Drag a video from a Windows folder onto the app.
+   - With a recording open: it lands where you drop it on the timeline. Dropped on the picture, it lands at the white line.
+   - With no recording open: he speaks the video's own sound, and the video plays with him.
+2. The video is now a block in the **Video** row. Drag it to where it should begin. Near another video it snaps to it, without a gap.
+3. Cut it: drag the block's ends. Or click the block in the middle and press **Cut here**, then delete the piece you do not want.
+4. Share the picture between him and the video, see below.
+5. **Export video**.
+
+**Him and the video: the Layout row**
+
+He makes room when a video begins and takes the whole picture back when it ends.
+
+| Layout | What it looks like |
+|---|---|
+| **Explain** | Tall: the video above, he below. Wide: the video large, he in a box |
+| **Split** | Divided by a line, also in wide |
+| **Box** | He is in a box, also in tall |
+| **Full** | He has the whole picture |
+
+- Divided: drag the line in the picture. He or the video gets more room.
+- In a box: drag the box to move it, a corner to size it.
+- To change it over time: move the white line to a later moment, then drag. A new block appears there, and the picture glides from one to the other.
+- To change it from the beginning: click the first Layout block, then drag.
+- In the box he comes closer, so his face is easy to see. He steps back when he does or holds something.
+
+**Edit one video**
+
+Click its block. In the picture: drag the video to move it, a corner to size it, a side to crop it.
+
+| Button | What it does |
+|---|---|
+| **Fit**, **Fill** | All of the video in the picture, or the whole picture covered |
+| **Beside him** | He steps to the right, the video is on the left. In tall it is at the bottom |
+| **Corner** | Small, in a corner |
+| **Behind him** | He stands in front of the video |
+| **Sound** | How loud the video is. 0 is silent |
+| **Voice waits for it** | You are silent until the video is over. Makes a new recording, the old one stays |
+| **No crop** | Takes your cropping back |
+
+- Your own video files are never changed. The app makes a copy that it can jump around in quickly, in `Clips\ready`. A long video needs a while the first time.
+- The export ends when your voice ends. A longer video is cut off there.
+- Up to four videos can be in the picture at the same time.
+- Close other heavy programs while you export, or the video can stutter.
+
+**Move his hands and keep it**
+
+1. Pause where the move begins. Drag his hand. It is kept there: a small block in the **Hand** row.
+2. Click the wave somewhere later. Drag the hand again. He moves from the first place to the second.
+3. Click the last block and pick **Free**, or add a **Hand** there and pick **Free**: the hand does what it always does.
+
+In the **Hand** row, the upper half is the hand on the left of the video, the lower half the one on the right. The buttons also give it a shape: open, point, peace... Drag his hand while you record or act, and the whole move is kept.
+
+- If you look away during **Act along**, the face that was there before stays for that moment.
+- **Setup** lists every microphone, speaker and camera Windows has now. Plug one in and it shows up within about 2 seconds.
+- The one you pick is remembered. Unplugged: another one takes over. Back again: yours is used again, also from another USB port.
+- Microphone on **Automatic**: a silent one is skipped, and the app says so.
+- A device is missing? Connect it in Windows first (Bluetooth), then press **My device is not in the list: look again**. "I hear nothing!" while you record means it is silent.
+
 ### Talk from a recording
 
 The mouth can follow a voice file instead of the camera. It uses nine mouth shapes and works with every character.
 
-1. In the app, in the **Talk** tab, press **Open voice folder** and put your file in. Sound and video files both work.
+1. In the app, in the **Talk** tab, press **Use a file: open the voice folder** and put your file in. Sound and video files both work.
 2. Pick the file. Wait for "is ready".
-3. Press **Try it**, or **Record it**. The recording stops by itself at the end.
+3. Press **Play**, or **Export video**. The recording stops by itself at the end.
 
 Pose, mood and effect keys work while it talks. With a camera on, your head and hands still move the character.
 For better lips, add a `.txt` with the same name and the spoken words. For other languages, tick **The voice is not English**.
 Changed the voice file or its `.txt`? Press **Read the voice again**.
+
+### Your face from a video
+
+A video of you does more than a voice file: your voice moves his lips, your picture moves his head, eyes, brows and hands.
+
+1. In the **Talk** tab press **Film myself**. Talk and act. Press **Stop filming**.
+   Or put a video from your phone in the voice folder and pick it. Upright videos work too.
+2. Wait for "Your face is ready". This takes up to the length of the video.
+3. Press **Play**. Change things on the timeline. Press **Export video**.
+
+- Sit in front of a light and keep your hands in the picture.
+- Your films are saved as `me_...mp4` in the voice folder, on this computer only.
+- Only want the voice? Untick **My filmed face moves him too**.
+
+### Looks: 21 ways to draw him
+
+Pick one in the **Look** tab. **F10** switches between blocky and your last look. **Shift F10** goes to the next one.
+
+| Kind | Looks |
+|---|---|
+| Drawn by hand | `manga`, `watercolor`, `ink`, `chalk`, `doodle`, `paper puppet` |
+| Built | `clay`, `bricks`, `patch`, `glass`, `gold` |
+| Films and moods | `film`, `noir`, `sunset`, `synthwave` |
+| Computers | `pixel`, `code`, `blueprint`, `hologram`, `heat` |
+| Normal | `blocky` |
+
+- Poses, moods, props and effects work in all of them, wide and tall.
+- Each look has its own background. To keep your own scene, untick **With the background of this style**. Green, plain and see-through backgrounds always stay.
+- On the timeline: `look manga`, later `look blocky`. Old lines with `wear paper on` still work.
+- The paper puppet uses your scene. **Puppet stage** goes well with it.
+- Add your own look: a line in `Looks.cs`, a part in `Looks.shader`, two pictures in `StreamingAssets/styles`.
+
+**Camera, microphone and speakers.** All in the **Setup** tab.
+
+- **Follow my face (camera on)** switches the camera off completely when you untick it. Voice files and keys still work.
+- While it is on, a small picture of what the camera sees is in a corner of the preview. Green edge: it sees your face. Red: it does not. Click it to move it to the next corner. It is never in the video.
+- **Microphone** and **Sound comes out of**: click the one you want. **Play a test sound** checks it. If your headphones are pulled out, the Windows default plays until they are back.
+
+**Clothes, glasses and shoes.** All in the **Look** tab.
+
+- Costumes: jacket, black denim, hoodie, leather, long coat, artist, genin, chunin, hokage, akatsuki, jonin, jonin black, anbu, anbu black, sage, sage black. Genin, chunin, jonin and sage bring the headband. Anbu shows his face; for the full look, also pick **Anbu mask** (white) or **Black cat mask**. A mask hides his mouth. **Hokage hat** is its own switch.
+- Glasses: black, silver, white, gold, red or brown; square, round or thin.
+- Shoes: **Match outfit** picks them for you, or choose white or black sneakers, red high tops, boots, ninja sandals or cat slippers.
+- In a timeline: `0:05 wear costume hokage`, `0:05 wear hokage hat on`, `0:12 wear costume jacket`.
+- The paper puppet keeps its own clothes and glasses.
+
+**Write on the chalkboard, the blueprint and the notebook.** Pick `chalk`, `blueprint` or `doodle` in the **Look** tab. The list under the looks is what is written there.
+
+| To do this | Do that |
+|---|---|
+| Change words | Type in the list |
+| Move something | Drag it in the picture |
+| Change the size | Mouse wheel over it, or click the box before it and use the slider |
+| Second color | **Color** |
+| Remove it | **X** |
+| Add something | **+ Text** or **+ Drawing**. Your own files from the drawings folder are there too |
+| Start over | **Put the original back** |
+
+Everything is saved. Wide and tall videos have the same words, but their own places and sizes.
 
 ### Timeline: change what he does, and when
 
@@ -262,18 +454,22 @@ Pick a voice file and a timeline opens under the picture. It is already filled i
 | Change something | Click its block, then pick another one below |
 | Move it | Drag the block |
 | Remove it | Click it, then **Delete** |
-| Add something | Jump to the point, then press **+ Mood**, **+ Does**, **+ Pose**... |
+| Add something | Jump to the point, then press **Mood**, **Does**, **Pose**... |
 | Take a change back | **Ctrl Z**, or **Undo** |
-| Make the video | **Record it** |
+| Export the video | **Export video** |
 | Let an AI do it | **Copy for AI**, paste it into a chat, copy the answer, **Paste from AI** |
 
 | Row | What goes in it | How long |
 |---|---|---|
 | Scene | Room, bedroom, studio, and the nine anime backgrounds | Until the next one |
+| Look | How he is drawn: blocky, paper puppet, manga, doodle... | Until the next one |
 | Mood | Calm, joy, smug, rage, sad, shock, love, void, inferno, zapped | Until the next one |
 | Does | Overthink, code, draw, read, watch, gloomy, desk, typing, peek, hide | Until the next one. "Nothing" ends it |
 | Wear | Hood, horns, halo, headset, music, social battery, headband, masks: on or off | Until the next one |
 | Stand | Left, middle, right | Until the next one |
+| Hand | Where his left and right hand are | Until the next one. "Free" ends it |
+| Camera | Your filmed face moves him: on or off | Until the next one |
+| Video | Your own video, see [above](#record-first-change-it-afterwards) | For as long as the block is |
 | Pose, effect, popup, sound | All of the app's own | Once |
 | Bubble | A speech bubble with your own words | Once |
 
